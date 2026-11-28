@@ -1,8 +1,9 @@
 //! Efficiency Engine (ASPC C7): the single gateway every AI call goes
 //! through.
 //!
-//! - One config location: [`config::resolve_engine_config`] (DIRECT today,
-//!   PROXY as a stub).
+//! - Routing per request: the user's own key (BYOK) goes DIRECT to
+//!   Anthropic; otherwise a signed-in user goes through our PROXY; otherwise
+//!   AI pauses with `ai.signed_out` / `ai.no_key`. See [`config`].
 //! - Model lock: every request is sent with [`config::HAIKU_MODEL`],
 //!   whatever the caller asked for.
 //! - Only the Messages endpoints are forwarded ([`request::ALLOWED_PATHS`]).
@@ -35,7 +36,7 @@ pub use config::{EngineConfig, EngineMode, HAIKU_MODEL, resolve_engine_config};
 pub use error::{EngineError, codes};
 pub use usage::{Quotas, UsageCounts};
 
-use config::{EngineAuth, KEYCHAIN_KEY_ITEM};
+use config::KEYCHAIN_KEY_ITEM;
 use error::Result;
 use request::PreparedRequest;
 use stream::{UsageParser, Utf8Chunker};
@@ -67,6 +68,10 @@ pub struct EngineRequest {
     /// `anthropic-beta` values the caller wants; filtered by the Engine.
     #[serde(default)]
     pub betas: Vec<String>,
+    /// Which feature made the call (e.g. "enhance", "ask"). Sent to the
+    /// proxy for the usage ledger; never contains content.
+    #[serde(default)]
+    pub feature: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -84,6 +89,10 @@ pub struct EngineStatus {
     pub mode: EngineMode,
     pub model: String,
     pub endpoint_host: String,
+    /// Host of our AI proxy, when this build has one.
+    pub proxy_host: Option<String>,
+    /// Whether a user is signed in (so the proxy can be used without a key).
+    pub signed_in: bool,
     pub today: UsageCounts,
     pub month: UsageCounts,
     pub quotas: Quotas,
@@ -107,10 +116,14 @@ struct State {
 
 type Clock = Box<dyn Fn() -> NaiveDate + Send + Sync>;
 
+/// Returns the signed-in user's current access token, if any.
+pub type TokenSource = Arc<dyn Fn() -> Option<String> + Send + Sync>;
+
 pub struct Engine {
     config: EngineConfig,
     direct: DirectUpstream,
-    proxy: ProxyUpstream,
+    proxy: Option<ProxyUpstream>,
+    tokens: TokenSource,
     keys: Arc<dyn SecretStore>,
     files: UsageFiles,
     state: Mutex<State>,
@@ -138,7 +151,8 @@ impl Engine {
         };
         Self {
             direct: DirectUpstream::new(config.clone()),
-            proxy: ProxyUpstream::new(config.clone()),
+            proxy: None,
+            tokens: Arc::new(|| None),
             config,
             keys,
             files,
@@ -146,6 +160,13 @@ impl Engine {
             cancels: Mutex::new(HashMap::new()),
             today: Box::new(|| chrono::Local::now().date_naive()),
         }
+    }
+
+    /// Enables the proxy for users without their own key.
+    pub fn with_proxy(mut self, endpoint: url::Url, tokens: TokenSource) -> Self {
+        self.proxy = Some(ProxyUpstream::new(endpoint));
+        self.tokens = tokens;
+        self
     }
 
     #[cfg(test)]
@@ -161,6 +182,8 @@ impl Engine {
             mode: self.config.mode,
             model: HAIKU_MODEL.to_string(),
             endpoint_host: self.config.endpoint_host(),
+            proxy_host: self.proxy.as_ref().map(ProxyUpstream::host),
+            signed_in: (self.tokens)().is_some(),
             today: state.book.day(today),
             month: state.book.month(today),
             quotas: state.quotas,
@@ -195,7 +218,7 @@ impl Engine {
         }
         let keys = Arc::clone(&self.keys);
         blocking(move || keys.set(KEYCHAIN_KEY_ITEM, &key)).await?;
-        self.clear_pause_if(&[codes::NO_KEY, codes::INVALID_KEY]);
+        self.clear_pause_if(&[codes::NO_KEY, codes::INVALID_KEY, codes::SIGNED_OUT]);
         Ok(KeyStatus { present: true })
     }
 
@@ -257,22 +280,27 @@ impl Engine {
             state.limiter.try_acquire(Instant::now(), per_minute)?;
         }
 
-        let response = match &self.config.auth {
-            EngineAuth::KeychainApiKey { .. } => {
-                let key = self
-                    .read_key()
-                    .await?
-                    .ok_or_else(|| EngineError::new(codes::NO_KEY, "no API key is set"))?;
-                let response = self.direct.send(&prepared, &key).await?;
-                return self.relay(prepared, response, &key, today, &mut emit).await;
-            }
-            EngineAuth::UserToken { token, .. } => {
-                self.proxy
-                    .send(&prepared, token.as_deref().unwrap_or_default())
-                    .await?
-            }
+        // 1. BYOK: the user's own key goes straight to Anthropic.
+        if let Some(key) = self.read_key().await? {
+            let response = self.direct.send(&prepared, &key).await?;
+            return self
+                .relay(prepared, response, &key, false, today, &mut emit)
+                .await;
+        }
+        // 2. No key: our proxy, if this build has one and the user is signed in.
+        let Some(proxy) = &self.proxy else {
+            return Err(EngineError::new(codes::NO_KEY, "no API key is set"));
         };
-        self.relay(prepared, response, "", today, &mut emit).await
+        let token = (self.tokens)().ok_or_else(|| {
+            EngineError::new(
+                codes::SIGNED_OUT,
+                "sign in to use Timbre AI, or add your own Anthropic key",
+            )
+        })?;
+        let feature = feature_name(input.feature.as_deref());
+        let response = proxy.send_for(&prepared, &token, feature).await?;
+        self.relay(prepared, response, &token, true, today, &mut emit)
+            .await
     }
 
     async fn relay(
@@ -280,12 +308,16 @@ impl Engine {
         prepared: PreparedRequest,
         response: reqwest::Response,
         secret: &str,
+        via_proxy: bool,
         today: NaiveDate,
         emit: &mut (impl FnMut(EngineEvent) + Send),
     ) -> Result<()> {
         let status = response.status();
         if !status.is_success() {
             let body = read_capped(response, MAX_ERROR_BODY).await;
+            if via_proxy && let Some(error) = map_proxy_error(status.as_u16(), &body) {
+                return Err(error);
+            }
             return Err(map_status(status.as_u16(), &body, secret));
         }
 
@@ -399,6 +431,52 @@ async fn read_capped(response: reqwest::Response, cap: usize) -> String {
         }
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Feature names sent to the proxy: lowercase identifiers only.
+fn feature_name(feature: Option<&str>) -> &str {
+    match feature {
+        Some(name)
+            if (1..=32).contains(&name.len())
+                && name.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') =>
+        {
+            name
+        }
+        _ => "other",
+    }
+}
+
+/// Errors produced by our proxy itself (before Anthropic is called). Fixed
+/// messages only; anything else falls through to [`map_status`].
+fn map_proxy_error(status: u16, body: &str) -> Option<EngineError> {
+    let kind = serde_json::from_str::<serde_json::Value>(body)
+        .ok()?
+        .get("error")?
+        .get("type")?
+        .as_str()?
+        .to_string();
+    let error = match (status, kind.as_str()) {
+        (401, "unauthenticated") => EngineError::new(
+            codes::SIGNED_OUT,
+            "your session has expired; sign in again to use Timbre AI",
+        ),
+        (429, "quota_exceeded") => EngineError::new(
+            codes::QUOTA,
+            "this month's Timbre AI allowance is used up; add your own Anthropic key or wait until next month",
+        ),
+        (429, "rate_limited") => EngineError::new(
+            codes::RATE_LIMITED,
+            "too many AI requests in a short time; try again in a minute",
+        ),
+        (503, "proxy_disabled") => {
+            EngineError::new(codes::PROXY_DISABLED, "Timbre AI is turned off right now")
+        }
+        (503, "proxy_unavailable") => {
+            EngineError::new(codes::UNAVAILABLE, "Timbre AI is unavailable right now")
+        }
+        _ => return None,
+    };
+    Some(error)
 }
 
 /// Maps a provider error to a code and a fixed message. The provider's own

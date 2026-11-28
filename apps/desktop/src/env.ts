@@ -6,10 +6,13 @@ export const env = createEnv({
   client: {
     VITE_APP_URL: z.string().min(1).default("http://localhost:3000"),
     VITE_API_URL: z.string().min(1).default("http://localhost:3001"),
-    VITE_STATIC_ASSETS_URL: z
-      .string()
-      .url()
-      .default("https://static.anarlog.so"),
+    // Optional CDN for provider icons. Unset: the bundled copies are used.
+    VITE_STATIC_ASSETS_URL: z.string().url().optional(),
+    // Upstream-style cloud sync is not part of this build. Only "on" enables it.
+    VITE_CLOUD_SYNC: z.enum(["on", "off"]).default("off"),
+    // Optional source of suggested templates (GET {url}/templates). Unset:
+    // no request is made and only your own templates are listed.
+    VITE_TEMPLATES_API_URL: z.string().url().optional(),
     VITE_AI_API_URL: z.string().url().optional(),
     VITE_ENTERPRISE_API_URL: z.string().url().optional(),
     VITE_SUPABASE_URL: z.string().min(1).optional(),

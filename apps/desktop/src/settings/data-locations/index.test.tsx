@@ -69,8 +69,14 @@ test("follows the settings: analytics off by default, cloud transcription named"
   expect(
     screen.getByText(/never uses meeting content .* for analytics, telemetry/s),
   ).toBeTruthy();
-  expect(screen.getByText(/encrypted on this Mac before upload/)).toBeTruthy();
-  expect(screen.getByText(/Audio recordings are not synced/)).toBeTruthy();
+  expect(screen.getByText(/nothing is synced or uploaded/)).toBeTruthy();
+  // The AI row states both real paths: BYOK direct, otherwise our server.
+  expect(
+    screen.getByText(/straight to Anthropic\. Without a key/),
+  ).toBeTruthy();
+  expect(
+    screen.getByText(/passes the request through without storing it/),
+  ).toBeTruthy();
   expect(screen.queryByText(/end-to-end/)).toBeNull();
   expect(screen.queryByText(/not used to train/)).toBeNull();
 });

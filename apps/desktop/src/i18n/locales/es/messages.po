@@ -467,9 +467,14 @@ msgid "Accessibility"
 msgstr ""
 
 #: src/onboarding/index.tsx
+#: src/settings/data-locations/index.tsx
 #: src/settings/general/account.tsx
 #: src/sidebar/settings-nav-groups.ts
 msgid "Account"
+msgstr ""
+
+#: src/auth/email-sign-in-dialog.tsx
+msgid "Account created. Open the confirmation link we emailed you, then sign in here."
 msgstr ""
 
 #: src/settings/team/index.tsx
@@ -534,6 +539,10 @@ msgstr ""
 
 #: src/automations/starters.tsx
 msgid "Add a dated update to the selected Notion page."
+msgstr ""
+
+#: src/settings/ai/engine/index.tsx
+msgid "Add a key to use AI"
 msgstr ""
 
 #: src/billing/trial-payment-reminder-dialog.tsx
@@ -729,10 +738,6 @@ msgstr ""
 msgid "AI is paused. Showing the last saved summary."
 msgstr ""
 
-#: src/settings/data-locations/index.tsx
-msgid "AI requests go from this Mac straight to Anthropic, with no server of ours in between. How Anthropic stores and uses those requests is set by Anthropic's terms for your API account, which this app does not control."
-msgstr ""
-
 #: src/settings/automations/index.tsx
 msgid "AI step"
 msgstr ""
@@ -782,6 +787,10 @@ msgstr ""
 msgid "Allow public indexing"
 msgstr ""
 
+#: src/auth/email-sign-in-dialog.tsx
+#~ msgid "Already have an account? Sign in"
+#~ msgstr ""
+
 #: src/settings/team/index.tsx
 msgid "Already taken"
 msgstr ""
@@ -789,6 +798,10 @@ msgstr ""
 #: src/session/components/outer-header/overflow/always-on-top.tsx
 msgid "Always on Top"
 msgstr ""
+
+#: src/auth/email-sign-in-dialog.tsx
+#~ msgid "An account is only needed for Timbre AI. Recording, transcripts and notes work without one and stay on this Mac."
+#~ msgstr ""
 
 #: src/shared/control.tsx
 msgid "An unexpected error occurred."
@@ -943,6 +956,10 @@ msgstr ""
 
 #: src/task/resource-view.tsx
 msgid "Assignees:"
+msgstr ""
+
+#: src/auth/email-sign-in-dialog.tsx
+msgid "At least 8 characters"
 msgstr ""
 
 #: src/settings/general/billing.tsx
@@ -2311,8 +2328,17 @@ msgstr ""
 msgid "Create a Team to share a library"
 msgstr ""
 
+#: src/auth/email-sign-in-dialog.tsx
+msgid "Create a Timbre account"
+msgstr ""
+
+#: src/auth/email-sign-in-dialog.tsx
 #: src/onboarding/index.tsx
 msgid "Create account"
+msgstr ""
+
+#: src/auth/email-sign-in-dialog.tsx
+msgid "Create an account"
 msgstr ""
 
 #: src/settings/developers/cloud-api.tsx
@@ -2603,10 +2629,6 @@ msgstr ""
 msgid "Dictionary"
 msgstr "Diccionario"
 
-#: src/settings/ai/engine/index.tsx
-msgid "Direct"
-msgstr ""
-
 #: src/settings/automations/index.tsx
 msgid "Disable"
 msgstr ""
@@ -2747,6 +2769,7 @@ msgstr ""
 msgid "email"
 msgstr ""
 
+#: src/auth/email-sign-in-dialog.tsx
 #: src/contacts/details.tsx
 #: src/session-sharing/delivery-panel.tsx
 #: src/settings/general/account-profile.tsx
@@ -2882,7 +2905,7 @@ msgid "Event notifications"
 msgstr ""
 
 #: src/settings/ai/engine/index.tsx
-msgid "Every AI feature uses this one model. Meeting text is sent to the AI provider only when you enhance a note or ask a question."
+msgid "Every AI feature uses this one model. Meeting text is sent only when you enhance a note or ask a question. With your own key it goes straight to Anthropic; without one, a signed-in account sends it through Timbre's server, which passes it to Anthropic and keeps only token counts."
 msgstr ""
 
 #: src/settings/stats/index.tsx
@@ -3357,6 +3380,10 @@ msgstr ""
 
 #: src/contacts/humans.tsx
 msgid "Human"
+msgstr ""
+
+#: src/auth/email-sign-in-dialog.tsx
+msgid "I already have an account"
 msgstr ""
 
 #: src/settings/general/e2ee-setup.tsx
@@ -4194,10 +4221,6 @@ msgstr ""
 msgid "Missing a referral reward?"
 msgstr ""
 
-#: src/settings/ai/engine/index.tsx
-msgid "Mode:"
-msgstr ""
-
 #: src/settings/ai/stt/select.tsx
 msgid "Model being used"
 msgstr ""
@@ -4357,6 +4380,10 @@ msgstr ""
 #: src/settings/referrals.tsx
 msgid "No accepted invites yet. Copying your link doesn't count as an accepted invite."
 msgstr ""
+
+#: src/auth/email-sign-in-dialog.tsx
+#~ msgid "No account yet? Create one"
+#~ msgstr ""
 
 #: src/imports/screen.tsx
 #: src/settings/general/notification.tsx
@@ -4600,6 +4627,7 @@ msgstr ""
 msgid "Not invited"
 msgstr ""
 
+#: src/auth/email-sign-in-dialog.tsx
 #: src/billing/trial-payment-reminder-dialog.tsx
 #: src/session/components/note-input/transcript/renderer/speaker-assign.tsx
 msgid "Not now"
@@ -4714,6 +4742,10 @@ msgid "Off"
 msgstr ""
 
 #: src/settings/data-locations/index.tsx
+msgid "Off in this version: nothing is synced or uploaded, even when you're signed in."
+msgstr ""
+
+#: src/settings/data-locations/index.tsx
 msgid "Off. Nothing is sent."
 msgstr ""
 
@@ -4769,12 +4801,16 @@ msgid "On: sanitized error details. Never meeting content."
 msgstr ""
 
 #: src/settings/data-locations/index.tsx
-msgid "Only if you sign in and turn on sync in Settings → Sync: your notes, transcripts and summaries are encrypted on this Mac before upload, with a key kept in your Keychain, so the sync server stores only encrypted data. It can still see metadata such as sizes and timing. Audio recordings are not synced. Notes you share by link are uploaded unencrypted so the people you share with can open them."
+msgid "Only if you create one: your email and a hashed password are kept by Timbre's account service (Supabase, Canada), along with the AI usage counts above. No meetings, notes or transcripts."
 msgstr ""
 
 #: src/folders/folder-editor.tsx
 #: src/settings/general/default-share-access.tsx
 msgid "Only me"
+msgstr ""
+
+#: src/auth/email-sign-in-dialog.tsx
+msgid "Only needed for Timbre AI. Recording, transcripts and notes work without an account and stay on this Mac."
 msgstr ""
 
 #: src/session-sharing/general-access.tsx
@@ -4986,6 +5022,14 @@ msgstr ""
 #: src/session/components/outer-header/overflow/export-modal.tsx
 msgid "Participants"
 msgstr ""
+
+#: src/auth/email-sign-in-dialog.tsx
+msgid "Password"
+msgstr ""
+
+#: src/auth/email-sign-in-dialog.tsx
+#~ msgid "Password (at least 8 characters)"
+#~ msgstr ""
 
 #: src/main/windows-title-bar.tsx
 msgid "Paste"
@@ -5282,10 +5326,6 @@ msgstr ""
 
 #: src/settings/general/e2ee-setup.tsx
 msgid "Protect cloud sync"
-msgstr ""
-
-#: src/settings/ai/engine/index.tsx
-msgid "Proxy"
 msgstr ""
 
 #: src/session-sharing/general-access.tsx
@@ -5837,6 +5877,10 @@ msgstr ""
 #: src/settings/dictation-shortcut.tsx
 msgid "Right Command"
 msgstr "Comando derecho"
+
+#: src/settings/ai/engine/index.tsx
+msgid "Route:"
+msgstr ""
 
 #: src/settings/ai/shared/index.tsx
 #: src/settings/ai/stt/select.tsx
@@ -6436,6 +6480,7 @@ msgstr "Muestra las palabras en el panel flotante mientras hablas. Usa una conex
 msgid "Sidebar"
 msgstr ""
 
+#: src/auth/email-sign-in-dialog.tsx
 #: src/resource-sharing/share-dialog.tsx
 #: src/session-sharing/index.tsx
 #: src/session/components/note-input/enhanced/enhance-error.tsx
@@ -6521,8 +6566,16 @@ msgstr ""
 msgid "Sign in to share this note with others."
 msgstr ""
 
+#: src/auth/email-sign-in-dialog.tsx
+msgid "Sign in to Timbre"
+msgstr ""
+
 #: src/settings/sync/index.tsx
 msgid "Sign in to use cloud sync"
+msgstr ""
+
+#: src/settings/ai/engine/index.tsx
+msgid "Sign in to use Timbre AI"
 msgstr ""
 
 #: src/shared-notes/index.tsx
@@ -7213,6 +7266,10 @@ msgstr ""
 msgid "Ticket"
 msgstr ""
 
+#: src/settings/ai/engine/index.tsx
+msgid "Timbre AI, through our server"
+msgstr ""
+
 #: src/settings/audit/index.tsx
 msgid "Time"
 msgstr ""
@@ -7806,7 +7863,7 @@ msgid "When this happens"
 msgstr ""
 
 #: src/settings/data-locations/index.tsx
-msgid "When you enhance a meeting or use Ask, the meeting's text (transcript, notes, title) is sent to Anthropic's API with your own key, through the app's Efficiency Engine, which fixes the model (Claude Haiku). Nothing is sent until you add a key in Settings → AI."
+msgid "When you enhance a meeting or use Ask, the meeting's text (transcript, notes, title) is sent to Anthropic's Claude Haiku. With your own key saved in Settings → AI, it goes from this Mac straight to Anthropic. Without a key, if you're signed in, it goes from this Mac to Timbre's server (Supabase, Canada) and on to Anthropic with Timbre's key. The server passes the request through without storing it, and records only the time, the feature, the model and the token counts, for your monthly allowance. With no key and no account, nothing is sent."
 msgstr ""
 
 #: src/settings/general/voice-profile.tsx
@@ -7835,6 +7892,10 @@ msgstr ""
 msgid "With error reports on, also send a replay of the app's screens with all text and inputs masked and media blocked. Off by default."
 msgstr ""
 
+#: src/settings/data-locations/index.tsx
+msgid "With your own key, AI requests go from this Mac straight to Anthropic. Without one, they pass through Timbre's server, which does not store them. How Anthropic stores and uses requests is set by Anthropic's terms (your API account's with your own key, Timbre's with ours), which this app does not control."
+msgstr ""
+
 #: src/task/tab-content.tsx
 msgid "Work on this task"
 msgstr ""
@@ -7845,6 +7906,10 @@ msgstr ""
 
 #: src/settings/automations/workflow-builder.tsx
 msgid "Workflow"
+msgstr ""
+
+#: src/auth/email-sign-in-dialog.tsx
+msgid "Working…"
 msgstr ""
 
 #: src/sidebar/settings-nav-groups.ts
@@ -7977,6 +8042,10 @@ msgstr ""
 
 #: src/settings/stats/index.tsx
 msgid "Your insights"
+msgstr ""
+
+#: src/settings/ai/engine/index.tsx
+msgid "Your key, direct to Anthropic"
 msgstr ""
 
 #: src/main/home.tsx

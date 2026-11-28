@@ -27,7 +27,11 @@ pub mod codes {
     pub const INVALID_REQUEST: &str = "ai.invalid_request";
     /// A path other than the Messages endpoints.
     pub const FORBIDDEN_PATH: &str = "ai.forbidden_path";
-    /// PROXY mode is a stub.
+    /// No key and not signed in, while the proxy is available.
+    pub const SIGNED_OUT: &str = "ai.signed_out";
+    /// The proxy's kill switch is on.
+    pub const PROXY_DISABLED: &str = "ai.proxy_disabled";
+    /// The engine was built without the required upstream.
     pub const NOT_IMPLEMENTED: &str = "ai.not_implemented";
     /// The caller cancelled.
     pub const CANCELLED: &str = "ai.cancelled";
@@ -44,6 +48,8 @@ pub const PAUSE_CODES: &[&str] = &[
     codes::NO_KEY,
     codes::RATE_LIMITED,
     codes::INVALID_KEY,
+    codes::SIGNED_OUT,
+    codes::PROXY_DISABLED,
 ];
 
 impl EngineError {

@@ -25,7 +25,8 @@ vi.mock("ai", async (importOriginal) => ({
 
 import type { ContextRef } from "../context/entities";
 import { MAX_TOOL_STEPS, MESSAGE_WINDOW_THRESHOLD } from "./helpers";
-import { CustomChatTransport } from "./index";
+import { CustomChatTransport, formatStreamError } from "./index";
+import { AiEngineError } from "~/ai/engine";
 
 describe("CustomChatTransport", () => {
   beforeEach(() => {
@@ -214,5 +215,19 @@ describe("CustomChatTransport", () => {
         },
       }),
     );
+  });
+});
+
+describe("formatStreamError", () => {
+  it("shows an engine pause as its plain sentence, without the error name", () => {
+    const text = formatStreamError(
+      new AiEngineError({ code: "ai.signed_out", message: "" }),
+    );
+    expect(text).not.toContain("AI_EngineError");
+    expect(text).toMatch(/^AI paused: sign in to use Timbre AI/);
+  });
+
+  it("keeps the error name for unexpected errors", () => {
+    expect(formatStreamError(new TypeError("boom"))).toBe("TypeError: boom");
   });
 });

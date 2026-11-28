@@ -41,5 +41,6 @@ const COMMANDS: &[&str] = &[
 ];
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=TIMBRE_CLOUD_SYNC");
     tauri_plugin::Builder::new(COMMANDS).build();
 }

@@ -20,6 +20,8 @@ mod witness_watch;
 use e2ee_sync::E2eeSyncHook;
 pub(crate) use e2ee_sync::{CloudsyncTokenConfiguration, E2eeWorkspaceKeyConfiguration};
 #[cfg(test)]
+#[cfg(test)]
+use open::{cloudsync_flag, open_local_only};
 use open::{app_db_open_options, database_uses_cloudsync_schema, open_app_db_without_cloudsync};
 pub use open::{open_app_db, open_app_db_unmigrated};
 #[cfg(test)]

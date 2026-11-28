@@ -40,12 +40,16 @@ function EngineStatusSection({ status }: { status: EngineStatus | undefined }) {
     <section data-ai-engine-status className="flex flex-col gap-2 text-sm">
       <div className="flex flex-wrap gap-x-6 gap-y-1">
         <span>
-          <Trans>Mode:</Trans>{" "}
-          <strong>
-            {status?.mode === "proxy" ? (
-              <Trans>Proxy</Trans>
+          <Trans>Route:</Trans>{" "}
+          <strong data-ai-engine-route>
+            {present ? (
+              <Trans>Your key, direct to Anthropic</Trans>
+            ) : status?.proxy_host && status.signed_in ? (
+              <Trans>Timbre AI, through our server</Trans>
+            ) : status?.proxy_host ? (
+              <Trans>Sign in to use Timbre AI</Trans>
             ) : (
-              <Trans>Direct</Trans>
+              <Trans>Add a key to use AI</Trans>
             )}
           </strong>
         </span>
@@ -72,8 +76,11 @@ function EngineStatusSection({ status }: { status: EngineStatus | undefined }) {
       ) : null}
       <p className="text-muted-foreground text-xs">
         <Trans>
-          Every AI feature uses this one model. Meeting text is sent to the AI
-          provider only when you enhance a note or ask a question.
+          Every AI feature uses this one model. Meeting text is sent only when
+          you enhance a note or ask a question. With your own key it goes
+          straight to Anthropic; without one, a signed-in account sends it
+          through Timbre's server, which passes it to Anthropic and keeps only
+          token counts.
         </Trans>
       </p>
     </section>

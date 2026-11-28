@@ -36,6 +36,7 @@ fn messages(body: &str) -> EngineRequest {
         path: "/v1/messages".into(),
         body: body.into(),
         betas: vec![],
+        feature: None,
     }
 }
 
@@ -266,16 +267,102 @@ async fn quotas_and_rate_limit_stop_calls_before_the_network() {
     );
 }
 
+fn with_proxy(engine: Engine, proxy: &MockServer, token: Option<&str>) -> Engine {
+    let token = token.map(str::to_string);
+    let endpoint = crate::config::proxy_endpoint(Some(&proxy.uri())).unwrap();
+    engine.with_proxy(endpoint, Arc::new(move || token.clone()))
+}
+
 #[tokio::test]
-async fn proxy_mode_is_a_stub() {
-    let store: Arc<dyn SecretStore> = Arc::new(MemoryStore::default());
-    let config = EngineConfig::proxy(
-        url::Url::parse("https://proxy.invalid").unwrap(),
-        Some("t".into()),
+async fn byok_key_goes_direct_and_never_contacts_the_proxy() {
+    let anthropic = MockServer::start().await;
+    let proxy = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v1/messages"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(SSE, "text/event-stream"))
+        .expect(1)
+        .mount(&anthropic)
+        .await;
+    let engine = with_proxy(
+        engine_at(&anthropic, Some(FAKE_KEY)),
+        &proxy,
+        Some("user.jwt.token"),
     );
-    let engine = Engine::new(config, store, None);
+    let (result, _) = run(&engine, messages(r#"{"stream":true,"messages":[]}"#)).await;
+    result.unwrap();
+    assert!(proxy.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn signed_in_without_a_key_uses_the_proxy_with_the_user_token() {
+    let anthropic = MockServer::start().await;
+    let proxy = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/functions/v1/ai-proxy/v1/messages"))
+        .and(header("authorization", "Bearer user.jwt.token"))
+        .and(header("x-timbre-feature", "enhance"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(SSE, "text/event-stream"))
+        .expect(1)
+        .mount(&proxy)
+        .await;
+    let engine = with_proxy(engine_at(&anthropic, None), &proxy, Some("user.jwt.token"));
+    let mut request = messages(r#"{"model":"other","stream":true,"messages":[]}"#);
+    request.feature = Some("enhance".into());
+    let (result, events) = run(&engine, request).await;
+    result.unwrap();
+    assert!(events.contains(&EngineEvent::End));
+    assert!(anthropic.received_requests().await.unwrap().is_empty());
+    let sent = &proxy.received_requests().await.unwrap()[0];
+    assert!(sent.headers.get("x-api-key").is_none());
+    let body: serde_json::Value = sent.body_json().unwrap();
+    assert_eq!(body["model"], HAIKU_MODEL);
+    assert!(engine.status().signed_in);
+}
+
+#[tokio::test]
+async fn no_key_and_signed_out_pauses_with_signed_out() {
+    let anthropic = MockServer::start().await;
+    let proxy = MockServer::start().await;
+    let engine = with_proxy(engine_at(&anthropic, None), &proxy, None);
     let (result, _) = run(&engine, messages(r#"{"messages":[]}"#)).await;
-    assert_eq!(result.unwrap_err().code, codes::NOT_IMPLEMENTED);
+    assert_eq!(result.unwrap_err().code, codes::SIGNED_OUT);
+    assert!(proxy.received_requests().await.unwrap().is_empty());
+    assert_eq!(engine.status().pause.unwrap().code, codes::SIGNED_OUT);
+}
+
+#[tokio::test]
+async fn no_key_and_no_proxy_is_no_key() {
+    let anthropic = MockServer::start().await;
+    let engine = engine_at(&anthropic, None);
+    let (result, _) = run(&engine, messages(r#"{"messages":[]}"#)).await;
+    assert_eq!(result.unwrap_err().code, codes::NO_KEY);
+}
+
+#[tokio::test]
+async fn proxy_refusals_map_to_clear_pause_codes() {
+    let cases = [
+        (401, "unauthenticated", codes::SIGNED_OUT),
+        (429, "quota_exceeded", codes::QUOTA),
+        (429, "rate_limited", codes::RATE_LIMITED),
+        (503, "proxy_disabled", codes::PROXY_DISABLED),
+    ];
+    for (status, kind, code) in cases {
+        let anthropic = MockServer::start().await;
+        let proxy = MockServer::start().await;
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(status).set_body_json(serde_json::json!({
+                    "type": "error", "error": { "type": kind, "message": "server text" }
+                })),
+            )
+            .mount(&proxy)
+            .await;
+        let engine = with_proxy(engine_at(&anthropic, None), &proxy, Some("t.o.k"));
+        let (result, _) = run(&engine, messages(r#"{"messages":[]}"#)).await;
+        let error = result.unwrap_err();
+        assert_eq!(error.code, code, "{kind}");
+        assert!(!error.message.contains("server text"));
+    }
 }
 
 #[tokio::test]

@@ -18,6 +18,14 @@ const PLACEHOLDER_KEY = "engine-managed";
 
 type LanguageModelV3 = Parameters<typeof wrapLanguageModel>[0]["model"];
 
+// Feature label for the proxy's usage ledger (no content, just which kind
+// of call it was). Matches FEATURES in backend/supabase/functions/ai-proxy.
+const FEATURE_BY_TASK: Record<string, string> = {
+  chat: "ask",
+  enhance: "enhance",
+  title: "title",
+};
+
 /**
  * The only language model the app creates. Every AI feature gets this
  * model, which sends each call through the Rust Efficiency Engine.
@@ -32,7 +40,7 @@ export function createEngineModel({
   const provider = createAnthropic({
     baseURL: ENGINE_BASE_URL,
     apiKey: PLACEHOLDER_KEY,
-    fetch: createEngineFetch(transport),
+    fetch: createEngineFetch(transport, FEATURE_BY_TASK[task ?? ""] ?? "other"),
   });
   return wrapLanguageModel({
     model: provider(ENGINE_MODEL_ID),

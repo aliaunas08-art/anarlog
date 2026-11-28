@@ -67,6 +67,7 @@ async function requestBody(body: BodyInit | null | undefined) {
  */
 export function createEngineFetch(
   transport: EngineTransport = tauriEngineTransport,
+  feature: string | null = null,
 ): typeof fetch {
   return async (input, init) => {
     const signal = init?.signal ?? undefined;
@@ -78,6 +79,7 @@ export function createEngineFetch(
       path: requestPath(input),
       body: await requestBody(init?.body),
       betas: beta ? [beta] : [],
+      feature,
     };
 
     return new Promise<Response>((resolve, reject) => {

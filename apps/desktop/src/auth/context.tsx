@@ -12,8 +12,6 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { commands as miscCommands } from "@anlg/plugin-misc";
-import { commands as openerCommands } from "@anlg/plugin-opener2";
-import { openUrlWithInstruction } from "@anlg/plugin-windows";
 import {
   getCustomProfileImageUrl,
   getProviderProfileImageUrl,
@@ -53,9 +51,9 @@ import {
 
 import { trackAnalyticsEvent } from "~/analytics";
 import { ConnectLocalLibraryDialog } from "~/auth/connect-local-library-dialog";
+import { EmailSignInDialog } from "~/auth/email-sign-in-dialog";
 import { useLatestRef } from "~/shared/hooks/useLatestRef";
 import {
-  buildWebAppUrl,
   getScheme,
   DEVICE_FINGERPRINT_HEADER,
   REQUEST_ID_HEADER,
@@ -669,27 +667,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const signIn = useCallback(async (options?: { switchAccount?: boolean }) => {
+  // Sign-in happens inside the app against our own Supabase project (email
+  // and password). The old flow handed off to upstream's website.
+  const [emailSignInOpen, setEmailSignInOpen] = useState(false);
+  const signIn = useCallback(async (_options?: { switchAccount?: boolean }) => {
     trackAnalyticsEvent("auth_started", {
       entry_point: "desktop_sign_in",
-      method: "browser_handoff",
+      method: "email_password",
     });
-    try {
-      const url = await buildWebAppUrl(
-        "/auth",
-        options?.switchAccount === true ? { account: "switch" } : undefined,
-      );
-      await openUrlWithInstruction(url, "sign-in", (u) =>
-        openerCommands.openUrl(u, null),
-      );
-    } catch (error) {
-      trackAnalyticsEvent("auth_failed", {
-        entry_point: "desktop_sign_in",
-        method: "browser_handoff",
-        failure_stage: "open_browser",
-      });
-      throw error;
-    }
+    setEmailSignInOpen(true);
   }, []);
 
   const handleRefreshFailure = useCallback(
@@ -1223,6 +1209,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return (
     <AuthContext.Provider value={value}>
       {children}
+      <EmailSignInDialog
+        open={emailSignInOpen}
+        onOpenChange={setEmailSignInOpen}
+      />
       {managesCloudsync && session && (
         <ConnectLocalLibraryDialog
           key={session.user.id}

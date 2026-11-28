@@ -105,10 +105,14 @@ export function SettingsDataLocations() {
         <FlowRow title={t`Anthropic (AI)`}>
           <Trans>
             When you enhance a meeting or use Ask, the meeting's text
-            (transcript, notes, title) is sent to Anthropic's API with your own
-            key, through the app's Efficiency Engine, which fixes the model
-            (Claude Haiku). Nothing is sent until you add a key in Settings →
-            AI.
+            (transcript, notes, title) is sent to Anthropic's Claude Haiku. With
+            your own key saved in Settings → AI, it goes from this Mac straight
+            to Anthropic. Without a key, if you're signed in, it goes from this
+            Mac to Timbre's server (Supabase, Canada) and on to Anthropic with
+            Timbre's key. The server passes the request through without storing
+            it, and records only the time, the feature, the model and the token
+            counts, for your monthly allowance. With no key and no account,
+            nothing is sent.
           </Trans>
         </FlowRow>
         <FlowRow title={t`Transcription`}>
@@ -124,6 +128,13 @@ export function SettingsDataLocations() {
             </Trans>
           )}
         </FlowRow>
+        <FlowRow title={t`Account`}>
+          <Trans>
+            Only if you create one: your email and a hashed password are kept by
+            Timbre's account service (Supabase, Canada), along with the AI usage
+            counts above. No meetings, notes or transcripts.
+          </Trans>
+        </FlowRow>
         <FlowRow title={t`Calendar`}>
           <Trans>
             If you connect a calendar, the app reads your events (read-only)
@@ -132,12 +143,8 @@ export function SettingsDataLocations() {
         </FlowRow>
         <FlowRow title={t`Sync`}>
           <Trans>
-            Only if you sign in and turn on sync in Settings → Sync: your notes,
-            transcripts and summaries are encrypted on this Mac before upload,
-            with a key kept in your Keychain, so the sync server stores only
-            encrypted data. It can still see metadata such as sizes and timing.
-            Audio recordings are not synced. Notes you share by link are
-            uploaded unencrypted so the people you share with can open them.
+            Off in this version: nothing is synced or uploaded, even when you're
+            signed in.
           </Trans>
         </FlowRow>
         <FlowRow title={t`Updates`}>
@@ -181,10 +188,11 @@ export function SettingsDataLocations() {
         </p>
         <p className="text-muted-foreground text-xs">
           <Trans>
-            AI requests go from this Mac straight to Anthropic, with no server
-            of ours in between. How Anthropic stores and uses those requests is
-            set by Anthropic's terms for your API account, which this app does
-            not control.
+            With your own key, AI requests go from this Mac straight to
+            Anthropic. Without one, they pass through Timbre's server, which
+            does not store them. How Anthropic stores and uses requests is set
+            by Anthropic's terms (your API account's with your own key, Timbre's
+            with ours), which this app does not control.
           </Trans>
         </p>
       </section>

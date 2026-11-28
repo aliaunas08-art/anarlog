@@ -1,10 +1,15 @@
 //! The ONE place the Engine's endpoint, auth header and mode come from.
 //!
 //! Feature code never sees an endpoint, a header or a key: it hands the
-//! Engine a Messages API body and gets the response back. Switching to the
-//! hosted proxy later means implementing [`crate::transport::ProxyUpstream`]
-//! and returning [`EngineMode::Proxy`] from [`resolve_engine_config`], plus
-//! user sign-in to supply the token. No call site changes.
+//! Engine a Messages API body and gets the response back.
+//!
+//! Routing per request (see `Engine::run`):
+//! 1. A key in this Mac's Keychain (BYOK) -> DIRECT to Anthropic. The proxy
+//!    is not contacted and nothing is counted server-side.
+//! 2. No key, proxy configured, user signed in -> PROXY (our Supabase Edge
+//!    Function), authenticated with the user's sign-in token.
+//! 3. Otherwise -> `ai.signed_out` / `ai.no_key`: AI pauses, the rest of
+//!    the app keeps working.
 
 use url::Url;
 
@@ -19,6 +24,9 @@ pub const ANTHROPIC_API_VERSION: &str = "2026-10-21";
 /// DIRECT mode endpoint.
 pub const DIRECT_ENDPOINT: &str = "https://api.anthropic.com";
 
+/// Path of the AI proxy Edge Function under the Supabase project URL.
+pub const PROXY_FUNCTION_PATH: &str = "/functions/v1/ai-proxy";
+
 /// Keychain item (service `<bundle id>.ai-engine`) holding the DIRECT mode
 /// key. The key is written by `set_api_key` and read only by the Engine.
 pub const KEYCHAIN_SERVICE_SUFFIX: &str = "ai-engine";
@@ -31,7 +39,7 @@ pub const KEYCHAIN_KEY_ITEM: &str = "anthropic-api-key";
 pub enum EngineMode {
     /// Calls Anthropic directly with a key from this Mac's Keychain.
     Direct,
-    /// Calls a hosted proxy with the signed-in user's token. Stub only.
+    /// Calls our hosted proxy with the signed-in user's token.
     Proxy,
 }
 
@@ -42,12 +50,6 @@ pub enum EngineAuth {
     KeychainApiKey {
         header: &'static str,
         item: &'static str,
-    },
-    /// `authorization: Bearer <token>` with the signed-in user's token.
-    /// Not wired: there is no sign-in for the proxy yet.
-    UserToken {
-        header: &'static str,
-        token: Option<String>,
     },
 }
 
@@ -75,36 +77,51 @@ impl EngineConfig {
         }
     }
 
-    /// PROXY mode config: endpoint and user token are config fields only.
-    pub fn proxy(endpoint: Url, user_token: Option<String>) -> Self {
-        Self {
-            mode: EngineMode::Proxy,
-            endpoint,
-            auth: EngineAuth::UserToken {
-                header: "authorization",
-                token: user_token,
-            },
-        }
-    }
-
     pub fn endpoint_host(&self) -> String {
         self.endpoint.host_str().unwrap_or_default().to_string()
     }
 }
 
-/// Resolves the Engine config. This is the only function that decides the
-/// mode, endpoint and auth. Today it always returns DIRECT.
+/// Resolves the DIRECT config (the user's own key, BYOK).
 ///
-/// Pre-publish gate (ASPC_BASE C7.6): before a build is given to other users
-/// running on the developer's key, this must return PROXY in that build and
-/// DIRECT with a developer key must be impossible.
+/// ASPC_BASE C7.6: no developer key ever ships in the app. Users without
+/// their own key go through the proxy ([`proxy_endpoint`]), which holds our
+/// key server-side.
 pub fn resolve_engine_config() -> EngineConfig {
     EngineConfig::direct()
+}
+
+/// The proxy endpoint for a Supabase project URL, e.g.
+/// `https://<ref>.supabase.co` -> `https://<ref>.supabase.co/functions/v1/ai-proxy`.
+/// The URL comes from build config (`TIMBRE_SUPABASE_URL`), never from code.
+/// Only https is accepted, except http on localhost for tests.
+pub fn proxy_endpoint(supabase_url: Option<&str>) -> Option<Url> {
+    let base = supabase_url?.trim().trim_end_matches('/');
+    if base.is_empty() {
+        return None;
+    }
+    let url = Url::parse(&format!("{base}{PROXY_FUNCTION_PATH}")).ok()?;
+    let local = matches!(url.host_str(), Some("localhost" | "127.0.0.1"));
+    (url.scheme() == "https" || (local && url.scheme() == "http")).then_some(url)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn proxy_endpoint_is_built_from_the_project_url_and_requires_https() {
+        assert_eq!(
+            proxy_endpoint(Some("https://abc.supabase.co/"))
+                .unwrap()
+                .as_str(),
+            "https://abc.supabase.co/functions/v1/ai-proxy"
+        );
+        assert_eq!(proxy_endpoint(None), None);
+        assert_eq!(proxy_endpoint(Some("  ")), None);
+        assert_eq!(proxy_endpoint(Some("http://abc.supabase.co")), None);
+        assert!(proxy_endpoint(Some("http://127.0.0.1:9")).is_some());
+    }
 
     #[test]
     fn resolved_config_is_direct_to_anthropic_with_a_keychain_header() {

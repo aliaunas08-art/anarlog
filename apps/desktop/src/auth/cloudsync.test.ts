@@ -59,6 +59,7 @@ vi.mock("@anlg/plugin-fs-sync", () => ({
 vi.mock("~/env", () => ({
   env: {
     VITE_API_URL: "https://api.test",
+    VITE_CLOUD_SYNC: "on",
   },
 }));
 

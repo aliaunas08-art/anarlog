@@ -69,9 +69,6 @@
       "identifier": "http:default",
       "allow": [
         {
-          "url": "https://api.anarlog.so"
-        },
-        {
           "url": "https://*.supabase.co"
         },
         {

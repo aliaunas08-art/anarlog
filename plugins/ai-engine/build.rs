@@ -9,5 +9,7 @@ const COMMANDS: &[&str] = &[
 ];
 
 fn main() {
+    // The proxy URL is compiled in from build config (never hardcoded).
+    println!("cargo:rerun-if-env-changed=TIMBRE_SUPABASE_URL");
     tauri_plugin::Builder::new(COMMANDS).build();
 }

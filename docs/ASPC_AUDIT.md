@@ -1209,3 +1209,25 @@ Four layers, all in Rust:
 - The overflow menu's "Make Private" / "Make Not Private" call it (`apps/desktop/src/session/components/outer-header/overflow/private-note.tsx`); `updateSession` no longer accepts `private` (`session/queries/sessions.ts`, `types.ts`).
 - Tests: `sets_and_clears_the_flag_once` (`private.rs`), `private-note.test.tsx`.
 - Gap: the SQL authorizer doesn't deny a direct webview `UPDATE` of the column (see C6.4 gaps).
+
+## Phase 5 changes (own backend: accounts and AI proxy), 2026-11-24
+
+Code and unit tests below were run. Deployment and the live checks are in "Phase 5 live checks" once run.
+
+### Upstream infrastructure removed from the desktop build
+
+- **Model downloads:** Whisper (`crates/whisper-local-model/src/lib.rs`) and local LLM (`crates/local-model/src/lib.rs`) files now come from the original Hugging Face repos; sizes were checked to match exactly (header requests), and the existing checksums are still enforced on download. The Argmax Parakeet v2/v3 and Whisper Large v3 bundles exist only on `models.anarlog.so`, so they are no longer offered (`crates/local-stt-core/src/lib.rs`) and their download is refused (`plugins/local-stt/src/ext.rs`). Soniqo (Hugging Face) and Apple Speech remain.
+- **Allowlists:** `api.anarlog.so`, `anarlog.so` and `static.anarlog.so` removed from the CSP (`tauri.conf.json`) and the HTTP allowlists (`capabilities/main.json`, `composer.json`).
+- **Provider icons:** `VITE_STATIC_ASSETS_URL` no longer defaults to `static.anarlog.so`; the bundled copies are used (all 72 present).
+- **Sign-in:** no longer hands off to `anarlog.so/auth`; an in-app email and password dialog signs in to our Supabase project (`apps/desktop/src/auth/email-sign-in-dialog.tsx`).
+- **Cloud sync:** activation is off unless `VITE_CLOUD_SYNC=on` (`auth/cloudsync.ts`); test `cloudsync-gate.test.ts`.
+- **Ask web search:** the `web_search` tool is not registered (it called the hosted API).
+- **Links:** tray "Report a bug" and "Suggest a feature" open the fork's GitHub issues; the PDF export footer says "Timbre"; the OpenRouter referer is the fork's URL; the welcome note has no demo link.
+- **CLI:** cloud commands and login need `TIMBRE_API_URL` / `TIMBRE_APP_URL` at build time; unset, they report "not available in this build" (`apps/cli/src/cloud.rs`).
+- **Not changed (not in the desktop build or not a data flow):** server-side upstream crates (`crates/api-*`, `crates/llm-proxy`, `crates/mcp`), test fixtures, the mobile app (out of scope; its transcription depends on upstream's hosted speech-to-text).
+
+### AI proxy (C7.6)
+
+- Backend: `backend/supabase` (migration `20261124000000_ai_proxy.sql`, function `functions/ai-proxy`), deployed with `backend/deploy.mjs`.
+- Engine routing: `crates/ai-engine/src/lib.rs` (`Engine::run`, `with_proxy`, `map_proxy_error`), `transport.rs` (`ProxyUpstream`), `config.rs` (`proxy_endpoint`); plugin wiring `plugins/ai-engine/src/lib.rs` (token from `tauri-plugin-auth`'s `access_token`).
+- Settings → AI shows the real route (your key / Timbre AI / sign in). "Where your data lives" describes both paths and the account.

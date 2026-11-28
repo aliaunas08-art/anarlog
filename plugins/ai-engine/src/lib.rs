@@ -39,11 +39,25 @@ pub fn init<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
                 .app_data_dir()
                 .ok()
                 .map(|dir| dir.join(PLUGIN_NAME));
-            let engine = Engine::new(
+            let mut engine = Engine::new(
                 anlg_ai_engine::resolve_engine_config(),
                 Arc::new(KeychainStore::new(service)),
                 data_dir,
             );
+            // Our AI proxy, for signed-in users without their own key. The
+            // project URL comes from build config (TIMBRE_SUPABASE_URL).
+            if let Some(endpoint) =
+                anlg_ai_engine::config::proxy_endpoint(option_env!("TIMBRE_SUPABASE_URL"))
+            {
+                let handle = app.app_handle().clone();
+                engine = engine.with_proxy(
+                    endpoint,
+                    Arc::new(move || {
+                        use tauri_plugin_auth::AuthPluginExt;
+                        handle.access_token().ok().flatten()
+                    }),
+                );
+            }
             app.manage(Arc::new(engine));
             Ok(())
         })

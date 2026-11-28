@@ -1,0 +1,10 @@
+# Timbre beta backend (Supabase project "Notes", Canada Central).
+# Only the files under backend/supabase are ever deployed to this project.
+# The repo's top-level supabase/ folder is upstream's and must never be
+# pushed here.
+project_id = "lizzwzbtiowoywzvwoxk"
+
+[functions.ai-proxy]
+# The function verifies the user's JWT itself (Auth /user call), which works
+# with the new asymmetric signing keys. Unauthenticated calls get 401.
+verify_jwt = false

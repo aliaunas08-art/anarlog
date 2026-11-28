@@ -114,7 +114,7 @@ export type EngineMode =
  */
 "direct" | 
 /**
- * Calls a hosted proxy with the signed-in user's token. Stub only.
+ * Calls our hosted proxy with the signed-in user's token.
  */
 "proxy"
 export type EngineRequest = { 
@@ -129,8 +129,21 @@ body: string;
 /**
  * `anthropic-beta` values the caller wants; filtered by the Engine.
  */
-betas?: string[] }
-export type EngineStatus = { mode: EngineMode; model: string; endpoint_host: string; today: UsageCounts; month: UsageCounts; quotas: Quotas; 
+betas?: string[]; 
+/**
+ * Which feature made the call (e.g. "enhance", "ask"). Sent to the
+ * proxy for the usage ledger; never contains content.
+ */
+feature?: string | null }
+export type EngineStatus = { mode: EngineMode; model: string; endpoint_host: string; 
+/**
+ * Host of our AI proxy, when this build has one.
+ */
+proxy_host: string | null; 
+/**
+ * Whether a user is signed in (so the proxy can be used without a key).
+ */
+signed_in: boolean; today: UsageCounts; month: UsageCounts; quotas: Quotas; 
 /**
  * The last pause reason, cleared by the next successful call.
  */

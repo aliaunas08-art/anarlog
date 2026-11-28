@@ -14,8 +14,6 @@ use crate::{Error, Result, output};
 
 use self::storage::{AuthStore, Backend};
 
-const WEB_APP_URL: &str = "https://anarlog.so";
-const API_URL: &str = "https://api.anarlog.so";
 const MAX_CALLBACK_BYTES: usize = 32 * 1024;
 
 pub async fn run(command: &AuthCommand, json: bool) -> Result<()> {
@@ -126,8 +124,12 @@ fn emit_status(command: &'static str, status: AuthStatus, json: bool) -> Result<
 }
 
 fn login_url(scheme: &str) -> Result<Url> {
-    let mut url = Url::parse(WEB_APP_URL)
-        .map_err(|error| Error::operation("build login URL", error.to_string()))?;
+    login_url_at(crate::cloud::web_app_url()?, scheme)
+}
+
+fn login_url_at(base: &str, scheme: &str) -> Result<Url> {
+    let mut url =
+        Url::parse(base).map_err(|error| Error::operation("build login URL", error.to_string()))?;
     url.set_path("/auth");
     url.query_pairs_mut()
         .append_pair("flow", "desktop")
@@ -220,7 +222,10 @@ async fn verify_and_build_session(tokens: CallbackTokens) -> Result<Session> {
         .build()
         .map_err(|error| Error::operation("verify login", error.to_string()))?;
     let response = client
-        .get(format!("{API_URL}/v1/cloud-api/settings"))
+        .get(format!(
+            "{}/v1/cloud-api/settings",
+            crate::cloud::api_url()?
+        ))
         .bearer_auth(&tokens.access_token)
         .send()
         .await
@@ -466,7 +471,7 @@ mod tests {
         assert_eq!(environment.scheme, "anarlog-nightly");
         assert_eq!(environment.bundle_id, "com.hyprnote.nightly");
         assert!(
-            login_url(environment.scheme)
+            login_url_at("https://app.example", environment.scheme)
                 .unwrap()
                 .as_str()
                 .ends_with("scheme=anarlog-nightly")
@@ -476,9 +481,16 @@ mod tests {
             "com.hyprnote.stable"
         );
         assert_eq!(
-            login_url("anarlog").unwrap().as_str(),
-            "https://anarlog.so/auth?flow=desktop&scheme=anarlog"
+            login_url_at("https://app.example", "anarlog")
+                .unwrap()
+                .as_str(),
+            "https://app.example/auth?flow=desktop&scheme=anarlog"
         );
+        // Upstream's website is never used: with no TIMBRE_APP_URL at build
+        // time, login is unavailable instead of falling back to it.
+        if option_env!("TIMBRE_APP_URL").is_none() {
+            assert!(login_url("anarlog").is_err());
+        }
     }
 
     #[test]

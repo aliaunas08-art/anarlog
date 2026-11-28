@@ -7,6 +7,8 @@ export const ENGINE_PAUSE_CODES = [
   "ai.no_key",
   "ai.rate_limited",
   "ai.invalid_key",
+  "ai.signed_out",
+  "ai.proxy_disabled",
 ] as const;
 
 export type EnginePauseCode = (typeof ENGINE_PAUSE_CODES)[number];
@@ -21,6 +23,9 @@ const PAUSE_REASONS: Record<EnginePauseCode, string> = {
   "ai.no_key": "no API key is set. Add one in Settings → AI",
   "ai.rate_limited": "too many AI requests. Try again in a minute",
   "ai.invalid_key": "the API key was rejected. Check it in Settings → AI",
+  "ai.signed_out":
+    "sign in to use Timbre AI, or add your own Anthropic key in Settings → AI",
+  "ai.proxy_disabled": "Timbre AI is turned off right now",
 };
 
 export function pauseMessage(code: string, detail?: string): string {

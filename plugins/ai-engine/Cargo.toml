@@ -20,4 +20,5 @@ anlg-audit-log = { workspace = true, features = ["tauri"] }
 anlg-local-accounts = { workspace = true }
 specta = { workspace = true }
 tauri = { workspace = true, features = ["test"] }
+tauri-plugin-auth = { workspace = true }
 tauri-specta = { workspace = true, features = ["derive", "typescript"] }

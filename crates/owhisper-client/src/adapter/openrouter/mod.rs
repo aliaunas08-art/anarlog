@@ -16,7 +16,7 @@ const DEFAULT_MODEL: &str = "openai/gpt-transcribe";
 const TRANSCRIPTION_PATH: &str = "audio/transcriptions";
 
 // App attribution per https://openrouter.ai/docs/app-attribution
-const APP_REFERER: &str = "https://anarlog.so";
+const APP_REFERER: &str = "https://github.com/aliaunas08-art/anarlog";
 const APP_TITLE: &str = "Anarlog";
 const APP_CATEGORIES: &str = "writing-assistant,personal-agent";
 
