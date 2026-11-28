@@ -3116,6 +3116,10 @@ msgstr ""
 msgid "Fn / Globe"
 msgstr ""
 
+#: src/onboarding/final.tsx
+msgid "Follow the project and report issues:"
+msgstr ""
+
 #: src/templates/template-icon-picker.tsx
 msgid "Food & Drink"
 msgstr ""
@@ -3621,8 +3625,8 @@ msgid "Join meeting and record"
 msgstr ""
 
 #: src/onboarding/final.tsx
-msgid "Join our community and stay updated:"
-msgstr ""
+#~ msgid "Join our community and stay updated:"
+#~ msgstr ""
 
 #: src/settings/general/meeting-settings.tsx
 msgid "Join scheduled meetings"

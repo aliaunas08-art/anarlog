@@ -303,14 +303,14 @@ describe("SettingsBilling", () => {
     });
   });
 
-  it("opens the Enterprise page from Talk to sales", async () => {
+  it("opens the project feedback page from Talk to sales", async () => {
     renderBilling();
 
     fireEvent.click(screen.getByRole("button", { name: "Talk to sales" }));
 
     await waitFor(() =>
       expect(mocks.openUrl).toHaveBeenCalledWith(
-        "https://anarlog.so/enterprise/",
+        "https://github.com/aliaunas08-art/anarlog/issues",
         null,
       ),
     );

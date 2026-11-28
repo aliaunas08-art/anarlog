@@ -31,6 +31,7 @@ import {
 import { useSidebarUpcomingMeetingStatus } from "~/sidebar/timeline/upcoming-meeting";
 import { hasCustomSidebarTab } from "~/sidebar/use-custom-sidebar";
 import { useTabs } from "~/store/zustand/tabs";
+import { PROJECT_DOCS_URL, PROJECT_FEEDBACK_URL } from "~/shared/project-links";
 
 const appWindow = getCurrentWindow();
 
@@ -180,7 +181,7 @@ export function WindowsTitleBar({
           <TitleBarMenu label={t`Help`} onPointerDown={rememberEditTarget}>
             <DropdownMenuItem
               onSelect={() =>
-                void openerCommands.openUrl("https://docs.anarlog.so", null)
+                void openerCommands.openUrl(PROJECT_DOCS_URL, null)
               }
             >
               {t`Documentation`}
@@ -188,14 +189,14 @@ export function WindowsTitleBar({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={() =>
-                void openerCommands.openUrl("https://anarlog.so/discord", null)
+                void openerCommands.openUrl(PROJECT_FEEDBACK_URL, null)
               }
             >
               {t`Report a Bug`}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() =>
-                void openerCommands.openUrl("https://anarlog.so/discord", null)
+                void openerCommands.openUrl(PROJECT_FEEDBACK_URL, null)
               }
             >
               {t`Suggest a Feature`}

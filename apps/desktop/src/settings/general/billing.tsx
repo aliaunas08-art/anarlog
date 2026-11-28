@@ -29,6 +29,7 @@ import { useMyWorkspacesWithMirror } from "~/settings/team/mirror";
 import { APP_NAME } from "~/shared/app-name";
 import { buildWebAppUrl } from "~/shared/utils";
 import { useTabs } from "~/store/zustand/tabs";
+import { PROJECT_FEEDBACK_URL } from "~/shared/project-links";
 
 export function SettingsBilling() {
   const auth = useAuth();
@@ -173,7 +174,7 @@ function useBillingActions(
   const openEnterprise = useCallback(async () => {
     setActionPending(true);
     try {
-      await openerCommands.openUrl("https://anarlog.so/enterprise/", null);
+      await openerCommands.openUrl(PROJECT_FEEDBACK_URL, null);
     } finally {
       setActionPending(false);
     }
