@@ -1,4 +1,5 @@
-export const WELCOME_NOTE_DEMO_URL = "https://anarlog.so/onboarding-demo/";
+// The demo page lived on upstream's website; the welcome note has no link.
+export const WELCOME_NOTE_DEMO_URL = "";
 export const WELCOME_NOTE_TRACKING_ID = "anarlog-onboarding-demo-v1";
 const WELCOME_NOTE_COMPLETE_PATH = "/onboarding-demo/complete";
 const WELCOME_NOTE_DEMO_AUTOJOIN_PARAM = "autojoin";

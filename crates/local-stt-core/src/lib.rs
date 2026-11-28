@@ -4,9 +4,8 @@ pub static SUPPORTED_MODELS: &[LocalModel] = &[
     LocalModel::Soniqo(SoniqoModel::ParakeetStreaming),
     LocalModel::Soniqo(SoniqoModel::ParakeetBatch),
     LocalModel::AppleSpeech(AppleSpeechModel::Default),
-    LocalModel::Am(AmModel::ParakeetV2),
-    LocalModel::Am(AmModel::ParakeetV3),
-    LocalModel::Am(AmModel::WhisperLargeV3),
+    // The Argmax models (Parakeet v2/v3, Whisper Large v3) are not offered:
+    // their bundles exist only on upstream's models.anarlog.so.
 ];
 
 #[derive(serde::Serialize, serde::Deserialize)]

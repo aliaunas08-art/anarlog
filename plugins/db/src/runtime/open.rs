@@ -12,11 +12,31 @@ pub async fn open_app_db_unmigrated(db_path: Option<&Path>) -> Result<Db> {
     open_app_db_with(db_path, false).await
 }
 
+/// Cloud sync is only part of builds compiled with `TIMBRE_CLOUD_SYNC=on`.
+/// Without it, loading the sqlite-sync extension is skipped: in packaged
+/// builds the load stalls for about 30 seconds before falling back to
+/// local-only mode anyway, which showed as a slow "Updating your data" launch.
+pub(super) fn cloudsync_in_build() -> bool {
+    // This crate's own tests keep exercising the sync path; the local-only
+    // path is covered by calling `open_local_only` directly.
+    cfg!(test) || cloudsync_flag(option_env!("TIMBRE_CLOUD_SYNC"))
+}
+
+pub(super) fn cloudsync_flag(value: Option<&str>) -> bool {
+    matches!(value, Some("on"))
+}
+
 async fn open_app_db_with(db_path: Option<&Path>, prepare_schema: bool) -> Result<Db> {
     let storage = match db_path {
         Some(path) => DbStorage::Local(path),
         None => DbStorage::Memory,
     };
+
+    if !cloudsync_in_build()
+        && let Some(db) = open_local_only(storage, prepare_schema).await?
+    {
+        return Ok(db);
+    }
 
     match Db::open(app_db_open_options(storage, true)).await {
         Ok(db) => {
@@ -47,6 +67,24 @@ pub(super) fn app_db_open_options(
         foreign_keys: true,
         max_connections: Some(4),
     }
+}
+
+/// Opens without the sqlite-sync extension. Returns `None` when the database
+/// was already initialized as a sync replica, which still needs the extension.
+pub(super) async fn open_local_only(
+    storage: DbStorage<'_>,
+    prepare_schema: bool,
+) -> Result<Option<Db>> {
+    let db = Db::open(app_db_open_options(storage, false)).await?;
+    if database_uses_cloudsync_schema(&db).await? {
+        db.pool().close().await;
+        return Ok(None);
+    }
+    if prepare_schema && let Err(error) = anlg_db_app::prepare_schema(&db).await {
+        db.pool().close().await;
+        return Err(error.into());
+    }
+    Ok(Some(db))
 }
 
 async fn probe_cloudsync_extension() -> std::result::Result<(), DbOpenError> {

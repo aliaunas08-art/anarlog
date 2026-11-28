@@ -43,8 +43,13 @@ import {
   registerDeviceEnrollment,
 } from "./sync-devices";
 
+import { env } from "~/env";
 import { resolveConfigValue } from "~/shared/config";
 import { isKeychainAccessError } from "~/shared/keychain";
+
+// Cloud sync used upstream's hosted service. It stays off in this build
+// unless VITE_CLOUD_SYNC=on (with our own sync backend, not built yet).
+const CLOUD_SYNC_ENABLED = env.VITE_CLOUD_SYNC === "on";
 
 export { getCloudsyncCredentialBlock, subscribeCloudsyncCredentialBlock };
 
@@ -1517,7 +1522,7 @@ export async function handleCloudsyncAuthChange(
   session: Session | null,
   onAccountMismatch?: CloudsyncAccountMismatchHandler,
 ): Promise<CloudsyncAuthChangeResult> {
-  if (!session) {
+  if (!session || !CLOUD_SYNC_ENABLED) {
     await suspendCloudsyncSession();
     return "ok";
   }
@@ -1529,7 +1534,7 @@ export async function applyCloudsyncPreference(
   session: Session | null | undefined,
   onAccountMismatch?: CloudsyncAccountMismatchHandler,
 ): Promise<CloudsyncAuthChangeResult> {
-  if (!session) {
+  if (!session || !CLOUD_SYNC_ENABLED) {
     await suspendCloudsyncSession();
     return "ok";
   }
@@ -1541,5 +1546,9 @@ export async function refreshCloudsyncForSession(
   session: Session,
   onAccountMismatch?: CloudsyncAccountMismatchHandler,
 ): Promise<CloudsyncAuthChangeResult> {
+  if (!CLOUD_SYNC_ENABLED) {
+    await suspendCloudsyncSession();
+    return "ok";
+  }
   return activateCloudsync(session, false, onAccountMismatch);
 }

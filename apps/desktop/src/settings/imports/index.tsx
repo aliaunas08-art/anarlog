@@ -6,8 +6,9 @@ import { Button } from "@anlg/ui/components/ui/button";
 
 import { MeetingImportScreen } from "~/imports/screen";
 import { SettingsPageTitle } from "~/settings/page-title";
+import { projectDocUrl } from "~/shared/project-links";
 
-const IMPORTS_DOCUMENTATION_URL = "https://docs.anarlog.so/imports";
+const IMPORTS_DOCUMENTATION_URL = projectDocUrl("imports.mdx");
 
 export function SettingsImports() {
   return (

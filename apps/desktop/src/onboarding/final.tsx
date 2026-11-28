@@ -5,12 +5,7 @@ import { useRef, useState } from "react";
 import { commands as analyticsCommands } from "@anlg/plugin-analytics";
 import { commands as openerCommands } from "@anlg/plugin-opener2";
 import { commands as sfxCommands } from "@anlg/plugin-sfx";
-import {
-  CircleNotch,
-  DiscordLogo,
-  GithubLogo,
-  XLogo,
-} from "@anlg/ui/components/icons";
+import { CircleNotch, GithubLogo } from "@anlg/ui/components/icons";
 
 import { OnboardingButton } from "./shared";
 import {
@@ -19,25 +14,18 @@ import {
 } from "./welcome-note";
 
 import { createSession } from "~/session/queries";
+import { APP_NAME } from "~/shared/app-name";
+import { PROJECT_REPO_URL } from "~/shared/project-links";
 import { flushAutomaticRelaunch } from "~/shared/relaunch";
 import { commands } from "~/types/tauri.gen";
 
+// Upstream's Discord and X accounts are not ours, so only the project's own
+// repository is linked.
 const SOCIALS = [
-  {
-    label: "Discord",
-    icon: DiscordLogo,
-    url: "https://anarlog.so/discord",
-  },
   {
     label: "GitHub",
     icon: GithubLogo,
-    url: "https://github.com/fastrepl/anarlog",
-  },
-  {
-    label: "X",
-    icon: XLogo,
-    size: 14,
-    url: "https://x.com/anarlogapp",
+    url: PROJECT_REPO_URL,
   },
 ] as const;
 
@@ -47,11 +35,11 @@ export function FinalDescription() {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <span>
-        <Trans>Join our community and stay updated:</Trans>
+        <Trans>Follow the project and report issues:</Trans>
       </span>
       <div className="flex items-center gap-2">
         {SOCIALS.map((social) => {
-          const iconSize = "size" in social ? social.size : SOCIAL_ICON_SIZE;
+          const iconSize = SOCIAL_ICON_SIZE;
           const SocialIcon = social.icon;
 
           return (
@@ -107,17 +95,17 @@ export function FinalSection({
         {status === "loading" ? (
           <span className="flex items-center gap-2">
             <CircleNotch className="size-4 animate-spin" />
-            <Trans>Open Anarlog</Trans>
+            <Trans>Open {APP_NAME}</Trans>
           </span>
         ) : (
-          <Trans>Open Anarlog</Trans>
+          <Trans>Open {APP_NAME}</Trans>
         )}
       </OnboardingButton>
       {status === "error" && (
         <p className="text-sm text-red-500" role="alert">
           {translate({
             id: "onboarding.finish-error",
-            message: "Couldn't open Anarlog. Please try again.",
+            message: `Couldn't open ${APP_NAME}. Please try again.`,
           })}
         </p>
       )}

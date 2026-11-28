@@ -385,3 +385,52 @@ async fn repeated_cloudsync_status_polling_returns_base_status_on_a_busy_pool() 
         .expect("repeated CloudSync status polling exhausted the pool")
         .unwrap();
 }
+
+#[test]
+fn cloudsync_is_built_in_only_when_the_flag_is_on() {
+    assert!(!cloudsync_flag(None));
+    assert!(!cloudsync_flag(Some("off")));
+    assert!(!cloudsync_flag(Some("")));
+    assert!(cloudsync_flag(Some("on")));
+}
+
+#[tokio::test]
+async fn local_only_open_skips_the_extension_for_a_plain_database() {
+    let dir = tempfile::tempdir().unwrap();
+    let db_path = dir.path().join("app.db");
+
+    let db = open_local_only(DbStorage::Local(&db_path), true)
+        .await
+        .unwrap()
+        .expect("a plain database opens without the extension");
+
+    assert!(!db.cloudsync_enabled());
+    let sessions_exists: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sessions')",
+    )
+    .fetch_one(db.pool())
+    .await
+    .unwrap();
+    assert!(sessions_exists);
+}
+
+#[tokio::test]
+async fn local_only_open_defers_to_the_extension_for_a_sync_replica() {
+    let dir = tempfile::tempdir().unwrap();
+    let db_path = dir.path().join("app.db");
+    {
+        let db = Db::open(app_db_open_options(DbStorage::Local(&db_path), false))
+            .await
+            .unwrap();
+        sqlx::query("CREATE TABLE cloudsync_table_settings (tbl_name TEXT)")
+            .execute(db.pool())
+            .await
+            .unwrap();
+        db.pool().close().await;
+    }
+
+    let result = open_local_only(DbStorage::Local(&db_path), false)
+        .await
+        .unwrap();
+    assert!(result.is_none());
+}

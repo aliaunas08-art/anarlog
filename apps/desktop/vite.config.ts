@@ -43,6 +43,9 @@ export default defineConfig(() => ({
     reporters: "default",
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
+    // The cloud sync engine's own tests run with sync on; the shipped build
+    // keeps it off (VITE_CLOUD_SYNC defaults to "off", see cloudsync-gate.test).
+    env: { VITE_CLOUD_SYNC: "on" },
     onConsoleLog: (_, type) => {
       return type === "stderr";
     },
