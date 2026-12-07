@@ -1,7 +1,7 @@
 import { t } from "@lingui/core/macro";
 import { useCallback, useMemo } from "react";
 
-import { CircleNotch } from "@anlg/ui/components/icons";
+import { CircleNotch, Plus } from "@anlg/ui/components/icons";
 
 import { useSync } from "../context";
 import {
@@ -88,20 +88,22 @@ export function LocalProviderContent({
   }
 
   const connectButton = (
-    <div className="flex items-center gap-2 pt-1 pb-2">
+    <div className="flex items-center gap-2 pb-1">
       <button
         type="button"
         onClick={connect}
         disabled={isConnecting}
-        className="text-muted-foreground hover:text-foreground inline-flex cursor-pointer items-center gap-1 text-xs underline transition-colors disabled:cursor-default disabled:no-underline"
+        className="text-muted-foreground hover:bg-accent hover:text-foreground -mx-2 inline-flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1 text-sm transition-colors disabled:cursor-default"
       >
-        {isConnecting && (
-          <CircleNotch className="size-3 animate-spin" aria-hidden="true" />
+        {isConnecting ? (
+          <CircleNotch className="size-3.5 animate-spin" aria-hidden="true" />
+        ) : (
+          <Plus className="size-3.5" aria-hidden="true" />
         )}
         {isConnecting
           ? t`Waiting for ${providerLabel(provider)} in your browser…`
           : accounts.length > 0
-            ? t`Add another ${providerLabel(provider)} account`
+            ? t`Add ${providerLabel(provider)} account`
             : t`Connect ${config.displayName} Calendar`}
       </button>
       {isConnecting && (
@@ -119,7 +121,7 @@ export function LocalProviderContent({
   if (accounts.length === 0) return connectButton;
 
   return (
-    <div className="flex flex-col gap-3 pb-2">
+    <div className="flex flex-col gap-2 pb-1">
       {accounts
         .filter((account) => account.needs_reconnect)
         .map((account) => (
@@ -234,7 +236,7 @@ function LocalConnectedCalendars({
           <div key={account.id} className="flex flex-col gap-1">
             {showHeader ? (
               <p
-                className="text-muted-foreground truncate text-xs"
+                className="text-muted-foreground truncate pt-1 text-xs"
                 title={account.id}
               >
                 {kind ? `${who} · ${kind}` : who}

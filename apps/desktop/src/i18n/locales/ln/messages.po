@@ -524,6 +524,8 @@ msgid "Add \"{0}\""
 msgstr ""
 
 #. placeholder {0}: provider.displayName
+#. placeholder {0}: providerLabel(provider)
+#: src/calendar/components/oauth/local-provider-content.tsx
 #: src/calendar/components/sidebar.tsx
 msgid "Add {0} account"
 msgstr ""
@@ -573,10 +575,9 @@ msgstr ""
 msgid "Add and configure at least one action first."
 msgstr ""
 
-#. placeholder {0}: providerLabel(provider)
 #: src/calendar/components/oauth/local-provider-content.tsx
-msgid "Add another {0} account"
-msgstr ""
+#~ msgid "Add another {0} account"
+#~ msgstr ""
 
 #: src/onboarding/calendar.tsx
 msgid "Add another account"
@@ -2009,6 +2010,10 @@ msgstr ""
 msgid "Copy config"
 msgstr ""
 
+#: src/session/components/outer-header/metadata/participants/chip.tsx
+msgid "Copy email"
+msgstr ""
+
 #: src/settings/dictation.tsx
 msgid "Copy last dictation"
 msgstr ""
@@ -3336,6 +3341,11 @@ msgstr ""
 msgid "Hi, I'm {APP_NAME} AI. Set up a language model and I'll be ready to help."
 msgstr ""
 
+#. placeholder {0}: calendar.title
+#: src/calendar/components/calendar-selection.tsx
+msgid "Hide {0}"
+msgstr ""
+
 #: src/settings/general/notification.tsx
 msgid "Hide all notification panels, Dock alerts, and completion sounds."
 msgstr ""
@@ -4452,6 +4462,10 @@ msgstr ""
 
 #: src/session/components/version-history-dialog.tsx
 msgid "No earlier versions yet."
+msgstr ""
+
+#: src/session/components/outer-header/metadata/participants/chip.tsx
+msgid "No email on file"
 msgstr ""
 
 #: src/templates/template-icon-picker.tsx
@@ -6169,6 +6183,7 @@ msgid "Send"
 msgstr ""
 
 #: src/contacts/organization-details.tsx
+#: src/session/components/outer-header/metadata/participants/chip.tsx
 msgid "Send email"
 msgstr ""
 
@@ -6379,6 +6394,11 @@ msgstr ""
 
 #: src/session-sharing/management-panel.tsx
 msgid "Sharing paused to protect your edits"
+msgstr ""
+
+#. placeholder {0}: calendar.title
+#: src/calendar/components/calendar-selection.tsx
+msgid "Show {0}"
 msgstr ""
 
 #: src/settings/general/app-settings.tsx

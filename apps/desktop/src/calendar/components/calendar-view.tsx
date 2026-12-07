@@ -13,6 +13,7 @@ import {
   subMonths,
 } from "date-fns";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useHotkeys } from "react-hotkeys-hook";
 
 import {
   ArrowsClockwise,
@@ -37,6 +38,7 @@ import { cn } from "@anlg/utils";
 import { useSync } from "./context";
 import { DayCell } from "./day-cell";
 import { getCalendarConnectionKey } from "./shared";
+import { TimeGridView } from "./time-grid-view";
 
 import { useBillingAccess } from "~/auth/billing-context";
 import { useConnections } from "~/auth/useConnections";
@@ -47,7 +49,9 @@ import {
   useSyncWhenCalendarConnectionsChange,
   useWeekStartsOn,
 } from "~/calendar/hooks";
+import { useCalendarNavigation } from "~/calendar/navigation";
 import type { CalendarSyncRange } from "~/services/calendar";
+import { useTabs } from "~/store/zustand/tabs";
 
 const WEEKDAY_HEADERS_SUN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const WEEKDAY_HEADERS_MON = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -85,6 +89,45 @@ function useVisibleCols(ref: React.RefObject<HTMLDivElement | null>) {
   return cols;
 }
 
+export type CalendarViewMode = "month" | "days";
+type CalendarViewPrefs = { mode: CalendarViewMode; dayCount: number };
+
+const VIEW_PREFS_KEY = "timbre.calendar.view";
+const DEFAULT_VIEW_PREFS: CalendarViewPrefs = { mode: "month", dayCount: 7 };
+
+// Remembered per device so the calendar reopens in the last view.
+function readViewPrefs(): CalendarViewPrefs {
+  try {
+    const raw = localStorage.getItem(VIEW_PREFS_KEY);
+    if (!raw) return DEFAULT_VIEW_PREFS;
+    const parsed = JSON.parse(raw) as Partial<CalendarViewPrefs>;
+    const mode = parsed.mode === "days" ? "days" : "month";
+    const dayCount = Math.min(9, Math.max(1, Number(parsed.dayCount) || 7));
+    return { mode, dayCount };
+  } catch {
+    return DEFAULT_VIEW_PREFS;
+  }
+}
+
+function writeViewPrefs(prefs: CalendarViewPrefs) {
+  try {
+    localStorage.setItem(VIEW_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // Storage can be unavailable; the view still works for this session.
+  }
+}
+
+/** The first day shown in an N-day view anchored on `anchor`. */
+export function daysViewStart(
+  anchor: Date,
+  dayCount: number,
+  weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6,
+) {
+  return dayCount === 7
+    ? startOfWeek(anchor, { weekStartsOn })
+    : startOfDay(anchor);
+}
+
 export function CalendarView() {
   const { scheduleSync } = useSync();
   const { isPaid } = useBillingAccess();
@@ -114,7 +157,17 @@ export function CalendarView() {
     scheduleSync();
   });
 
-  const isMonthView = cols === 7;
+  const [viewPrefs, setViewPrefsState] = useState(readViewPrefs);
+  const setViewPrefs = useCallback((next: CalendarViewPrefs) => {
+    setViewPrefsState(next);
+    writeViewPrefs(next);
+  }, []);
+  const [daysAnchor, setDaysAnchor] = useState(() => startOfDay(now));
+  const isDaysView = viewPrefs.mode === "days";
+  const dayCount = viewPrefs.dayCount;
+  // Narrow windows can't fit a month grid; they fall back to the day strip.
+  const isMonthView = !isDaysView && cols === 7;
+  const isCompactView = !isDaysView && !isMonthView;
 
   const advanceCompact = useCallback(
     (direction: -1 | 1) => {
@@ -126,30 +179,74 @@ export function CalendarView() {
   );
 
   const goToPrev = useCallback(() => {
-    if (isMonthView) {
+    if (isDaysView) {
+      setDaysAnchor((d) => addDays(d, -dayCount));
+    } else if (isMonthView) {
       setCurrentMonth((m) => subMonths(m, 1));
     } else {
       advanceCompact(-1);
     }
-  }, [isMonthView, advanceCompact]);
+  }, [isDaysView, dayCount, isMonthView, advanceCompact]);
 
   const goToNext = useCallback(() => {
-    if (isMonthView) {
+    if (isDaysView) {
+      setDaysAnchor((d) => addDays(d, dayCount));
+    } else if (isMonthView) {
       setCurrentMonth((m) => addMonths(m, 1));
     } else {
       advanceCompact(1);
     }
-  }, [isMonthView, advanceCompact]);
+  }, [isDaysView, dayCount, isMonthView, advanceCompact]);
 
   const goToToday = useCallback(() => {
     const todayStart = startOfDay(now);
     compactBaseRef.current = todayStart;
     setCurrentMonth(now);
+    setDaysAnchor(todayStart);
     setVisibleStart(todayStart);
     setCompactVisibleStart(todayStart);
   }, [now]);
 
+  // Switching views keeps the date you were looking at: the month you were
+  // in opens on today if it's this month, otherwise on its first day.
+  const showDays = useCallback(
+    (count: number) => {
+      if (!isDaysView) {
+        setDaysAnchor(
+          isSameMonth(currentMonth, now)
+            ? startOfDay(now)
+            : startOfMonth(currentMonth),
+        );
+      }
+      setViewPrefs({ mode: "days", dayCount: count });
+    },
+    [isDaysView, currentMonth, now, setViewPrefs],
+  );
+
+  const showMonth = useCallback(() => {
+    if (isDaysView) setCurrentMonth(daysAnchor);
+    setViewPrefs({ mode: "month", dayCount });
+  }, [isDaysView, daysAnchor, dayCount, setViewPrefs]);
+
+  useCalendarShortcuts({
+    onDay: () => showDays(1),
+    onWeek: () => showDays(7),
+    onMonth: showMonth,
+    onDayCount: showDays,
+    onToday: goToToday,
+    onPrev: goToPrev,
+    onNext: goToNext,
+  });
+
   const days = useMemo(() => {
+    if (isDaysView) {
+      const start = daysViewStart(daysAnchor, dayCount, weekStartsOn);
+      return eachDayOfInterval({
+        start,
+        end: addDays(start, dayCount - 1),
+      });
+    }
+
     if (isMonthView) {
       const monthStart = startOfMonth(currentMonth);
       const monthEnd = endOfMonth(currentMonth);
@@ -162,7 +259,16 @@ export function CalendarView() {
       start: addDays(visibleStart, -COMPACT_SCROLL_PAST_DAYS),
       end: addDays(visibleStart, COMPACT_SCROLL_FUTURE_DAYS - 1),
     });
-  }, [currentMonth, isMonthView, visibleStart, weekOpts]);
+  }, [
+    currentMonth,
+    daysAnchor,
+    dayCount,
+    isDaysView,
+    isMonthView,
+    visibleStart,
+    weekOpts,
+    weekStartsOn,
+  ]);
 
   const visibleRange = useMemo<CalendarSyncRange | null>(() => {
     const firstDay = days[0];
@@ -186,11 +292,53 @@ export function CalendarView() {
 
   useVisibleRangeSync(visibleRange, enabledCalendarKey);
 
+  // Tell the sidebar mini month what's on screen (the month itself, not the
+  // spill-over days, in month view).
+  const setNavVisibleRange = useCalendarNavigation((s) => s.setVisibleRange);
+  useEffect(() => {
+    if (isMonthView) {
+      setNavVisibleRange(
+        startOfMonth(currentMonth),
+        addDays(endOfMonth(currentMonth), 1),
+      );
+    } else if (isDaysView && visibleRange) {
+      setNavVisibleRange(visibleRange.from, visibleRange.to);
+    } else if (isCompactView) {
+      setNavVisibleRange(
+        compactVisibleStart,
+        addDays(compactVisibleStart, cols),
+      );
+    }
+  }, [
+    cols,
+    compactVisibleStart,
+    currentMonth,
+    isCompactView,
+    isDaysView,
+    isMonthView,
+    setNavVisibleRange,
+    visibleRange,
+  ]);
+
+  // The mini month asks to jump to a day.
+  const focusRequest = useCalendarNavigation((s) => s.focusRequest);
+  const [handledFocusSeq, setHandledFocusSeq] = useState(
+    () => focusRequest?.seq ?? 0,
+  );
+  if (focusRequest && focusRequest.seq !== handledFocusSeq) {
+    setHandledFocusSeq(focusRequest.seq);
+    const target = startOfDay(focusRequest.date);
+    setCurrentMonth(target);
+    setDaysAnchor(target);
+    // The compact strip's effect moves its base to this start.
+    setVisibleStart(target);
+  }
+
   const visibleHeaders =
     weekStartsOn === 1 ? WEEKDAY_HEADERS_MON : WEEKDAY_HEADERS_SUN;
 
   useEffect(() => {
-    if (isMonthView) {
+    if (!isCompactView) {
       return;
     }
 
@@ -201,7 +349,7 @@ export function CalendarView() {
     }
     compactBaseRef.current = visibleStart;
     setCompactVisibleStart(visibleStart);
-  }, [isMonthView, visibleStart, cols]);
+  }, [isCompactView, visibleStart, cols]);
 
   const handleCompactScroll = useCallback(() => {
     const el = compactScrollRef.current;
@@ -243,57 +391,70 @@ export function CalendarView() {
       >
         <div className="flex items-center gap-2">
           <h2 className="text-foreground text-sm font-semibold">
-            {isMonthView
-              ? format(currentMonth, "MMMM yyyy")
-              : format(compactVisibleStart, "MMMM yyyy")}
+            {isDaysView
+              ? formatRangeTitle(days)
+              : isMonthView
+                ? format(currentMonth, "MMMM yyyy")
+                : format(compactVisibleStart, "MMMM yyyy")}
           </h2>
           <CalendarSyncHeaderControls />
         </div>
-        <ButtonGroup
-          ref={navGroupRef}
-          data-tauri-drag-region="false"
-          className={cn([
-            "border-border h-7 overflow-hidden rounded-full border",
-            "bg-card",
-          ])}
-        >
-          {/* The group carries the squircle; segments must not clip themselves. */}
-          <Button
-            variant="ghost"
-            size="icon"
-            smoothCorners={false}
-            className="hover:bg-accent h-full w-7 rounded-none border-0 bg-transparent shadow-none"
-            onClick={goToPrev}
-          >
-            <CaretLeft className="size-3.5" />
-          </Button>
-          <ButtonGroupSeparator className="bg-accent" />
-          <Button
-            variant="ghost"
-            size="sm"
-            smoothCorners={false}
+        <div className="flex items-center gap-2">
+          <ViewSwitcher
+            mode={viewPrefs.mode}
+            dayCount={dayCount}
+            onDay={() => showDays(1)}
+            onWeek={() => showDays(7)}
+            onMonth={showMonth}
+          />
+          <ButtonGroup
+            ref={navGroupRef}
+            data-tauri-drag-region="false"
             className={cn([
-              "h-full rounded-none border-0",
-              "hover:bg-accent bg-transparent px-2 text-xs shadow-none",
+              "border-border h-7 overflow-hidden rounded-full border",
+              "bg-card",
             ])}
-            onClick={goToToday}
           >
-            Today
-          </Button>
-          <ButtonGroupSeparator className="bg-accent" />
-          <Button
-            variant="ghost"
-            size="icon"
-            smoothCorners={false}
-            className="hover:bg-accent h-full w-7 rounded-none border-0 bg-transparent shadow-none"
-            onClick={goToNext}
-          >
-            <CaretRight className="size-3.5" />
-          </Button>
-        </ButtonGroup>
+            {/* The group carries the squircle; segments must not clip themselves. */}
+            <Button
+              variant="ghost"
+              size="icon"
+              smoothCorners={false}
+              className="hover:bg-accent h-full w-7 rounded-none border-0 bg-transparent shadow-none"
+              onClick={goToPrev}
+            >
+              <CaretLeft className="size-3.5" />
+            </Button>
+            <ButtonGroupSeparator className="bg-accent" />
+            <Button
+              variant="ghost"
+              size="sm"
+              smoothCorners={false}
+              className={cn([
+                "h-full rounded-none border-0",
+                "hover:bg-accent bg-transparent px-2 text-xs shadow-none",
+              ])}
+              onClick={goToToday}
+            >
+              Today
+            </Button>
+            <ButtonGroupSeparator className="bg-accent" />
+            <Button
+              variant="ghost"
+              size="icon"
+              smoothCorners={false}
+              className="hover:bg-accent h-full w-7 rounded-none border-0 bg-transparent shadow-none"
+              onClick={goToNext}
+            >
+              <CaretRight className="size-3.5" />
+            </Button>
+          </ButtonGroup>
+        </div>
       </div>
 
-      {isMonthView ? (
+      {isDaysView ? (
+        <TimeGridView days={days} calendarData={calendarData} />
+      ) : isMonthView ? (
         <>
           <div
             className="border-border grid border-b"
@@ -317,7 +478,7 @@ export function CalendarView() {
           </div>
 
           <div
-            className="grid flex-1 auto-rows-fr overflow-hidden"
+            className="grid min-h-0 flex-1 auto-rows-[minmax(7.5rem,1fr)] overflow-y-auto"
             style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
           >
             {days.map((day) => (
@@ -464,6 +625,126 @@ function CalendarSyncHeaderControls() {
           <ArrowsClockwise className="size-3.5" />
         </Button>
       )}
+    </div>
+  );
+}
+
+function formatRangeTitle(days: Date[]) {
+  const first = days[0];
+  const last = days[days.length - 1];
+  if (!first || !last) return "";
+  if (isSameMonth(first, last)) return format(first, "MMMM yyyy");
+  if (first.getFullYear() === last.getFullYear()) {
+    return `${format(first, "MMM")} – ${format(last, "MMM yyyy")}`;
+  }
+  return `${format(first, "MMM yyyy")} – ${format(last, "MMM yyyy")}`;
+}
+
+/**
+ * Single-key navigation, as in Notion Calendar: D day, W week, M month,
+ * 1-9 days shown, T today, J/K or arrows for next/previous. Only active while
+ * the calendar tab is in front, and never while typing.
+ */
+function useCalendarShortcuts(handlers: {
+  onDay: () => void;
+  onWeek: () => void;
+  onMonth: () => void;
+  onDayCount: (count: number) => void;
+  onToday: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  const isActive = useTabs((state) => state.currentTab?.type === "calendar");
+  const options = { enabled: isActive, preventDefault: true };
+
+  useHotkeys("d", handlers.onDay, options, [handlers.onDay]);
+  useHotkeys("w", handlers.onWeek, options, [handlers.onWeek]);
+  useHotkeys("m", handlers.onMonth, options, [handlers.onMonth]);
+  useHotkeys("t", handlers.onToday, options, [handlers.onToday]);
+  useHotkeys(["j", "right"], handlers.onNext, options, [handlers.onNext]);
+  useHotkeys(["k", "left"], handlers.onPrev, options, [handlers.onPrev]);
+  useHotkeys(
+    "1,2,3,4,5,6,7,8,9",
+    (event) => {
+      const count = Number(event.key);
+      if (count >= 1 && count <= 9) handlers.onDayCount(count);
+    },
+    options,
+    [handlers.onDayCount],
+  );
+}
+
+function ViewSwitcher({
+  mode,
+  dayCount,
+  onDay,
+  onWeek,
+  onMonth,
+}: {
+  mode: CalendarViewMode;
+  dayCount: number;
+  onDay: () => void;
+  onWeek: () => void;
+  onMonth: () => void;
+}) {
+  const options = [
+    {
+      key: "day",
+      label: "Day",
+      hint: "D",
+      active: mode === "days" && dayCount === 1,
+      onClick: onDay,
+    },
+    {
+      key: "week",
+      label:
+        mode === "days" && dayCount !== 1 && dayCount !== 7
+          ? `${dayCount} days`
+          : "Week",
+      hint: "W",
+      active: mode === "days" && dayCount !== 1,
+      onClick: onWeek,
+    },
+    {
+      key: "month",
+      label: "Month",
+      hint: "M",
+      active: mode === "month",
+      onClick: onMonth,
+    },
+  ];
+
+  return (
+    <div
+      data-tauri-drag-region="false"
+      className="bg-muted flex h-7 items-center rounded-full p-0.5"
+      role="tablist"
+      aria-label="Calendar view"
+    >
+      {options.map((option) => (
+        <Tooltip key={option.key} delayDuration={400}>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={option.active}
+              onClick={option.onClick}
+              className={cn([
+                "h-6 rounded-full px-2.5 text-xs transition-colors",
+                option.active
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
+              ])}
+            >
+              {option.label}
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            {option.label}{" "}
+            <span className="text-muted-foreground ml-1">{option.hint}</span>
+          </TooltipContent>
+        </Tooltip>
+      ))}
     </div>
   );
 }

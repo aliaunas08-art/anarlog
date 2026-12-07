@@ -44,9 +44,15 @@ import { useTabs } from "~/store/zustand/tabs";
 export function EventChip({
   eventId,
   event,
+  layout = "chip",
+  blockStyle,
 }: {
   eventId: string;
   event: TimelineEventRow | undefined;
+  /** "block" draws a timed event in the week/day hours grid. */
+  layout?: "chip" | "block";
+  /** Absolute position and size for a "block" in its day column. */
+  blockStyle?: React.CSSProperties;
 }) {
   const tz = useTimezone();
   const timeFormat = useTimeFormat();
@@ -59,6 +65,9 @@ export function EventChip({
 
   const startedAt = event?.started_at
     ? format(toTz(event.started_at, tz), timeFormat)
+    : null;
+  const endedAt = event?.ended_at
+    ? format(toTz(event.ended_at, tz), timeFormat)
     : null;
 
   const handleIgnore = useCallback(() => {
@@ -105,7 +114,27 @@ export function EventChip({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        {isAllDay ? (
+        {layout === "block" && !isAllDay ? (
+          <button
+            className={cn([
+              "absolute flex flex-col overflow-hidden rounded-md px-1.5 py-0.5 text-left text-xs leading-tight",
+              "cursor-pointer select-none hover:brightness-95",
+            ])}
+            style={{
+              ...blockStyle,
+              backgroundColor: `color-mix(in srgb, ${color} 18%, var(--background))`,
+              borderLeft: `3px solid ${color}`,
+            }}
+            onContextMenu={showContextMenu}
+          >
+            <span className="truncate font-medium">{title}</span>
+            {startedAt && (
+              <span className="text-muted-foreground truncate">
+                {endedAt ? `${startedAt} – ${endedAt}` : startedAt}
+              </span>
+            )}
+          </button>
+        ) : isAllDay ? (
           <button
             className={cn([
               "text-primary-foreground w-full truncate rounded px-1.5 py-0.5 text-left text-xs leading-tight",

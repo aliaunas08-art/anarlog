@@ -155,7 +155,7 @@ describe("LocalProviderContent", () => {
 
     expect(await screen.findByText("sam@example.com")).toBeTruthy();
     expect(screen.queryByText("other@example.com")).toBeNull();
-    expect(screen.getByText("Add another Google account")).toBeTruthy();
+    expect(screen.getByText("Add Google account")).toBeTruthy();
 
     fireEvent.click(screen.getByText("Disconnect sam@example.com"));
     await waitFor(() =>

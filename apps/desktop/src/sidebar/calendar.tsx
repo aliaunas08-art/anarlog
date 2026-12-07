@@ -1,5 +1,6 @@
 import { CustomSidebarHeader } from "./custom-sidebar-header";
 
+import { MiniMonth } from "~/calendar/components/mini-month";
 import { CalendarSidebarContent } from "~/calendar/components/sidebar";
 
 export function CalendarNav() {
@@ -7,6 +8,7 @@ export function CalendarNav() {
     <div className="flex h-full flex-col overflow-hidden pb-2">
       <CustomSidebarHeader />
       <div className="scrollbar-hide min-h-0 flex-1 overflow-y-auto px-3">
+        <MiniMonth />
         <CalendarSidebarContent />
       </div>
     </div>

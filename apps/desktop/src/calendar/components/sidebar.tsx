@@ -403,7 +403,7 @@ function ProviderAccordionItem({
           providerMenuItems.length > 0 ? showProviderMenu : undefined
         }
         className={cn([
-          "group/row hover:bg-accent relative -mx-2 grid items-center gap-1 rounded-full px-2",
+          "group/row hover:bg-accent relative -mx-2 grid items-center gap-1 rounded-lg px-2",
           hasAddAccountButton || hasProviderMenuButton
             ? "grid-cols-[minmax(0,1fr)_auto_auto]"
             : "grid-cols-[minmax(0,1fr)_auto]",
@@ -411,7 +411,7 @@ function ProviderAccordionItem({
       >
         <AccordionHeader className="min-w-0">
           <AccordionTriggerPrimitive
-            className="flex w-full min-w-0 items-center py-3 text-left text-sm font-medium transition-all hover:no-underline"
+            className="flex w-full min-w-0 items-center py-2 text-left text-sm font-medium transition-all hover:no-underline"
             onClick={handleTriggerClick}
           >
             <div className="flex min-w-0 items-center gap-2">
@@ -483,7 +483,7 @@ function ProviderAccordionItem({
         )}
       </div>
       {!appleNeedsPermission && (
-        <AccordionContent className="pb-3">
+        <AccordionContent className="pb-2">
           {provider.id === "apple" && (
             <div className="flex flex-col gap-3">
               <AppleCalendarSelection
