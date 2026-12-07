@@ -14,7 +14,7 @@ import {
 import type { ToastType } from "./types";
 import { useDismissedToasts } from "./useDismissedToasts";
 
-import { useEngineKeyStatus } from "~/ai/engine";
+import { useEngineKeyStatus, useEngineStatus } from "~/ai/engine";
 import { useAuth } from "~/auth";
 import { useNotifications } from "~/contexts/notifications";
 import { useDesktopUpdateControl } from "~/main/update-banner";
@@ -79,10 +79,15 @@ export function ToastNotifications() {
     "current_stt_provider",
     "current_stt_model",
   ] as const);
-  // Every LLM feature uses the Efficiency Engine; it is configured once a
-  // key is saved.
+  // Every LLM feature uses the Efficiency Engine. It works with a saved key
+  // (direct to Anthropic), or without one when the user is signed in and this
+  // build has the Timbre AI proxy. Unknown status counts as configured so the
+  // toast doesn't flash while the queries load.
   const engineKey = useEngineKeyStatus();
-  const hasLLMConfigured = engineKey.data?.present !== false;
+  const engineStatus = useEngineStatus();
+  const hasEngineKey = engineKey.data?.present !== false;
+  const hasProxy = engineStatus.data ? !!engineStatus.data.proxy_host : true;
+  const hasLLMConfigured = hasEngineKey || (isAuthenticated && hasProxy);
   const hasSttConfigured = isConfiguredSttModel(
     current_stt_provider,
     current_stt_model,

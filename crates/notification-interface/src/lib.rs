@@ -329,7 +329,7 @@ impl Notification {
     }
 
     pub fn default_action_label(&self) -> &str {
-        self.action_label.as_deref().unwrap_or("Open Anarlog")
+        self.action_label.as_deref().unwrap_or("Open Timbre")
     }
 
     pub fn expanded_action_label(&self) -> &str {
@@ -405,7 +405,7 @@ pub fn expanded_schedule_text(remaining: Duration) -> String {
 
 pub fn stop_countdown_text(remaining: Duration) -> String {
     let seconds = remaining.as_secs_f64().ceil() as u64;
-    format!("Anarlog will stop listening in {seconds} seconds.")
+    format!("Timbre will stop listening in {seconds} seconds.")
 }
 
 impl NotificationSource {
@@ -416,9 +416,17 @@ impl NotificationSource {
                 badge: NotificationIconAsset::Calendar,
             }),
             Self::Session { .. } => None,
+            // Timbre's own icon leads, with the meeting app as a small badge.
+            // Only real app bundles get a badge: a helper binary's path
+            // resolves to macOS's generic "executable" (terminal) icon. With
+            // no badge, None falls back to the plain app icon.
             Self::MicDetected { app_ids, .. } => app_ids
                 .iter()
-                .find_map(|app_id| NotificationIcon::from_app_id(app_id)),
+                .find_map(|app_id| mic_app_badge(app_id))
+                .map(|badge| NotificationIcon::Overlay {
+                    base: NotificationIconAsset::AppIcon,
+                    badge,
+                }),
         }
     }
 }
@@ -443,6 +451,24 @@ impl NotificationIcon {
     pub fn system_symbol(name: impl Into<String>) -> Self {
         Self::SystemSymbol { name: name.into() }
     }
+}
+
+/// The badge for a mic-using app: a bundle id, or a path to an `.app` bundle.
+fn mic_app_badge(app_id: &str) -> Option<NotificationIconAsset> {
+    if app_id.is_empty() || app_id.starts_with("pid:") {
+        return None;
+    }
+    if is_filesystem_path(app_id) {
+        let trimmed = app_id.trim_end_matches(['/', '\\']);
+        return trimmed.to_ascii_lowercase().ends_with(".app").then(|| {
+            NotificationIconAsset::Path {
+                path: app_id.to_string(),
+            }
+        });
+    }
+    Some(NotificationIconAsset::BundleId {
+        bundle_id: app_id.to_string(),
+    })
 }
 
 fn is_filesystem_path(value: &str) -> bool {
@@ -614,8 +640,39 @@ mod tests {
 
         assert_eq!(
             source.default_icon(),
-            Some(NotificationIcon::BundleId {
-                bundle_id: "us.zoom.xos".to_string(),
+            Some(NotificationIcon::Overlay {
+                base: NotificationIconAsset::AppIcon,
+                badge: NotificationIconAsset::BundleId {
+                    bundle_id: "us.zoom.xos".to_string(),
+                },
+            })
+        );
+    }
+
+    #[test]
+    fn mic_notifications_skip_helper_binaries_and_fall_back_to_app_icon() {
+        let source = NotificationSource::MicDetected {
+            app_names: vec!["helper".to_string()],
+            app_ids: vec![
+                "pid:42".to_string(),
+                "/usr/local/bin/some-helper".to_string(),
+            ],
+            event_ids: vec![],
+        };
+        assert_eq!(source.default_icon(), None);
+
+        let bundle_path = NotificationSource::MicDetected {
+            app_names: vec!["Zoom".to_string()],
+            app_ids: vec!["/Applications/zoom.us.app".to_string()],
+            event_ids: vec![],
+        };
+        assert_eq!(
+            bundle_path.default_icon(),
+            Some(NotificationIcon::Overlay {
+                base: NotificationIconAsset::AppIcon,
+                badge: NotificationIconAsset::Path {
+                    path: "/Applications/zoom.us.app".to_string(),
+                },
             })
         );
     }
@@ -668,8 +725,11 @@ mod tests {
 
         assert_eq!(
             default_icon_notification.icon,
-            Some(NotificationIcon::Path {
-                path: "/Applications/Zoom.app".to_string(),
+            Some(NotificationIcon::Overlay {
+                base: NotificationIconAsset::AppIcon,
+                badge: NotificationIconAsset::Path {
+                    path: "/Applications/Zoom.app".to_string(),
+                },
             })
         );
 
@@ -766,7 +826,7 @@ mod tests {
     fn stop_countdown_copy_matches_macos() {
         let notification = Notification::builder()
             .title("Did your meeting end?")
-            .message("Anarlog will stop listening soon.")
+            .message("Timbre will stop listening soon.")
             .action_label("Stop")
             .action_variant(NotificationActionVariant::Destructive)
             .timeout(Duration::from_secs(30))
@@ -775,7 +835,7 @@ mod tests {
         assert!(notification.shows_stop_countdown());
         assert_eq!(
             notification.compact_message(Some(Duration::from_secs_f64(4.2))),
-            "Anarlog will stop listening in 5 seconds."
+            "Timbre will stop listening in 5 seconds."
         );
         assert_eq!(
             compact_schedule_text(Duration::from_secs(90)),

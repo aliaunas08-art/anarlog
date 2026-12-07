@@ -356,7 +356,11 @@ function getNotificationIconForAppId(appId: string): NotificationIcon | null {
   }
 
   if (appId.startsWith("/") || appId.startsWith("~/")) {
-    return { type: "path", path: appId };
+    // Only .app bundles have a real icon. Any other path (a helper binary
+    // like corespeechd) resolves to macOS's generic "exec" terminal icon.
+    return appId.replace(/\/+$/, "").toLowerCase().endsWith(".app")
+      ? { type: "path", path: appId }
+      : null;
   }
 
   return { type: "bundle_id", bundle_id: appId };
@@ -657,6 +661,11 @@ export async function getNotificationIconForDisplayApp(
   return getNotificationIconForApp(app);
 }
 
+/**
+ * The "Are you in a meeting?" banner leads with Timbre's own icon, with the
+ * meeting app as a small corner badge. With no usable app icon it returns
+ * null, which the banner shows as the plain Timbre icon.
+ */
 export async function getNotificationIconForDetectedApps(
   apps: MicApp[],
   browserMeetingPlatform: MeetingPlatform | null,
@@ -667,11 +676,22 @@ export async function getNotificationIconForDetectedApps(
       browserMeetingPlatform,
     );
     if (icon) {
-      return icon;
+      return withTimbreBase(icon);
     }
   }
 
   return null;
+}
+
+function withTimbreBase(icon: NotificationIcon): NotificationIcon {
+  switch (icon.type) {
+    case "bundle_id":
+    case "path":
+    case "system_symbol":
+      return { type: "overlay", base: { type: "app_icon" }, badge: icon };
+    default:
+      return icon;
+  }
 }
 
 export function getIgnorableApps(apps: MicApp[]) {

@@ -26,6 +26,8 @@ const mocks = vi.hoisted(() => ({
     state?: { tab?: string; view?: { type: string } };
   },
   engineKeyPresent: true,
+  session: null as object | null,
+  proxyHost: "proxy.example.test" as string | null,
   config: {
     current_stt_provider: "local" as string | null,
     current_stt_model: "model" as string | null,
@@ -70,11 +72,12 @@ vi.mock("@anlg/ui/components/ui/toast", async (importOriginal) => {
 });
 
 vi.mock("~/auth", () => ({
-  useAuth: () => ({ session: null, signIn: mocks.signIn }),
+  useAuth: () => ({ session: mocks.session, signIn: mocks.signIn }),
 }));
 
 vi.mock("~/ai/engine", () => ({
   useEngineKeyStatus: () => ({ data: { present: mocks.engineKeyPresent } }),
+  useEngineStatus: () => ({ data: { proxy_host: mocks.proxyHost } }),
 }));
 
 vi.mock("~/auth/cloudsync-progress", () => ({
@@ -169,6 +172,8 @@ describe("ToastNotifications", () => {
     mocks.updateSettingsTabState.mockClear();
     mocks.currentTab = { type: "empty" };
     mocks.engineKeyPresent = true;
+    mocks.session = null;
+    mocks.proxyHost = "proxy.example.test";
     mocks.config.current_stt_provider = "local";
     mocks.config.current_stt_model = "model";
     mocks.notifications.hasActiveDownload = false;
@@ -385,6 +390,33 @@ describe("ToastNotifications", () => {
       { tab: "intelligence" },
     );
     expect(mocks.openNew).not.toHaveBeenCalled();
+  });
+
+  it("does not ask for a language model when signed in to Timbre AI without a key", () => {
+    mocks.dismissedToastIds.add("auth-promotion");
+    mocks.engineKeyPresent = false;
+    mocks.session = { user: { id: "u1" } };
+
+    render(<ToastNotifications />);
+    act(() => vi.advanceTimersByTime(500));
+
+    expect(
+      mocks.message.mock.calls.some(([, options]) => options.id === "missing-llm"),
+    ).toBe(false);
+  });
+
+  it("asks for a language model when signed in but the build has no proxy", () => {
+    mocks.dismissedToastIds.add("auth-promotion");
+    mocks.engineKeyPresent = false;
+    mocks.session = { user: { id: "u1" } };
+    mocks.proxyHost = null;
+
+    render(<ToastNotifications />);
+    act(() => vi.advanceTimersByTime(500));
+
+    expect(
+      mocks.message.mock.calls.some(([, options]) => options.id === "missing-llm"),
+    ).toBe(true);
   });
 
   it("snoozes a dismissed available update for one day across relaunches", () => {
