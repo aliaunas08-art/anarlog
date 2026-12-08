@@ -6,25 +6,25 @@ type AppVariant = "dev" | "staging" | "stable";
 
 const variants = {
   dev: {
-    name: "Anarlog Dev",
+    name: "Timbre Dev",
     icon: "./assets/images/icon-dev.png",
     iconBackgroundColor: "#0099FF",
-    scheme: "anarlog-dev",
-    bundleIdentifier: "so.anarlog.mobile.dev",
+    scheme: "timbre-dev",
+    bundleIdentifier: "app.timbre.mobile.dev",
   },
   staging: {
-    name: "Anarlog Staging",
+    name: "Timbre Staging",
     icon: "./assets/images/icon-staging.png",
     iconBackgroundColor: "#D1D1D1",
-    scheme: "anarlog-staging",
-    bundleIdentifier: "so.anarlog.mobile.staging",
+    scheme: "timbre-staging",
+    bundleIdentifier: "app.timbre.mobile.staging",
   },
   stable: {
-    name: "Anarlog",
+    name: "Timbre",
     icon: "./assets/images/icon.png",
-    iconBackgroundColor: "#F7E7B0",
-    scheme: "anarlog",
-    bundleIdentifier: "so.anarlog.mobile",
+    iconBackgroundColor: "#FFFFFF",
+    scheme: "timbre",
+    bundleIdentifier: "app.timbre.mobile",
   },
 } as const satisfies Record<
   AppVariant,
@@ -54,7 +54,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     version: releaseVersion.version,
     name: variant.name,
-    slug: config.slug ?? "anarlog-mobile",
+    slug: config.slug ?? "timbre-mobile",
     icon: variant.icon,
     scheme: variant.scheme,
     ios: {
@@ -110,10 +110,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         "",
       apiUrl:
         process.env.EXPO_PUBLIC_API_URL ??
-        (isDev ? "http://localhost:3001" : "https://api.anarlog.so"),
+        (isDev ? "http://localhost:3001" : ""),
       appUrl:
         process.env.EXPO_PUBLIC_APP_URL ??
-        (isDev ? "http://localhost:3000" : "https://anarlog.so"),
+        (isDev ? "http://localhost:3000" : ""),
       posthogApiKey:
         process.env.EXPO_PUBLIC_POSTHOG_API_KEY ??
         process.env.POSTHOG_API_KEY ??

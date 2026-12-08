@@ -46,7 +46,7 @@ export default function RecordingSettings() {
         />
         <FieldGroup.SectionFooter>
           <Text>
-            Recordings are saved on this device first. Keep Anarlog open to
+            Recordings are saved on this device first. Keep Timbre open to
             finish backing them up.
           </Text>
         </FieldGroup.SectionFooter>

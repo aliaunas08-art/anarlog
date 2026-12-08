@@ -27,7 +27,7 @@ export class DeviceEnrollmentError extends Error {
         device_limit: "Your plan’s sync device limit is reached.",
         first_device: "This is the first encrypted device.",
         invalid_response: "The device service returned an invalid response.",
-        not_entitled: "Anarlog Pro is required for cloud sync.",
+        not_entitled: "Timbre Pro is required for cloud sync.",
         reauth_required: "Sign in again to continue syncing.",
         unavailable: "Cloud sync is temporarily unavailable.",
       }[code],

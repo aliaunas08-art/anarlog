@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Anarlog",
-    "slug": "anarlog-mobile",
+    "name": "Timbre",
+    "slug": "timbre-mobile",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -26,7 +26,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F7E7B0",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76,
           "resizeMode": "contain"
@@ -35,25 +35,24 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Anarlog uses the microphone to capture and transcribe your meetings.",
+          "microphonePermission": "Timbre uses the microphone to capture and transcribe your meetings.",
           "enableBackgroundRecording": true,
           "enableBackgroundPlayback": false
         }
       ],
       "expo-widgets",
       "expo-secure-store",
-      ["expo-local-authentication", { "faceIDPermission": "Use Face ID to unlock your Anarlog notes." }],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Use Face ID to unlock your Timbre notes."
+        }
+      ],
       "@sentry/react-native/expo"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    },
-    "extra": {
-      "eas": {
-        "projectId": "fcaa4e46-0da5-4dfc-a9e2-6447de0030d2"
-      }
-    },
-    "owner": "john_fastrepl"
+    }
   }
 }

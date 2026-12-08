@@ -57,7 +57,7 @@ test("a Team member with the shared Pro entitlement is shown as Pro", async () =
     entitlements: ["hyprnote_pro"],
   });
   const { load } = fixture(["free", "team"]);
-  assert.equal(accountPlanLabel(billing, await load()), "Anarlog Pro");
+  assert.equal(accountPlanLabel(billing, await load()), "Timbre Pro");
   assert.equal(billing.isPro, true);
 });
 
@@ -69,7 +69,7 @@ test("Enterprise takes precedence over Team across memberships", async () => {
     const { load } = fixture(tiers);
     assert.equal(
       accountPlanLabel(deriveBillingInfo(null), await load()),
-      "Anarlog Enterprise",
+      "Timbre Enterprise",
     );
   }
 });
@@ -81,7 +81,7 @@ test("a free workspace does not upgrade an individual Pro subscription", async (
       deriveBillingInfo({ entitlements: ["hyprnote_pro"] }),
       await load(),
     ),
-    "Anarlog Pro",
+    "Timbre Pro",
   );
 });
 
@@ -100,7 +100,7 @@ test("an account with no shared workspaces keeps its individual plan", async () 
     now,
   );
   assert.equal(accountPlanLabel(trial, tier), "Pro trial · 21 days left");
-  assert.equal(accountPlanLabel(trial, "team"), "Anarlog Pro");
+  assert.equal(accountPlanLabel(trial, "team"), "Timbre Pro");
 });
 
 test("a plan refresh reflects a workspace subscription ending", async () => {

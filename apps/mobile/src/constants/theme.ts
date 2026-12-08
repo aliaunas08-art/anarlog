@@ -9,8 +9,8 @@ import {
 function palette(light: (typeof DesignColors)[keyof typeof DesignColors]) {
   return {
     background: light.background,
-    brandBackgroundTop: "#F7E7B0",
-    brandBackgroundBottom: "#FFE08C",
+    brandBackgroundTop: "#FFFFFF",
+    brandBackgroundBottom: "#EFEFF2",
     paper: light.background,
     surface: light.card,
     ink: light.foreground,
@@ -37,7 +37,7 @@ export const DarkColors = palette(DesignColors.dark);
 export type ColorPalette = { [K in keyof typeof Colors]: string };
 
 export const Gradients = {
-  brandBackground: "linear-gradient(to bottom, #F7E7B0 0%, #FFE08C 100%)",
+  brandBackground: "linear-gradient(to bottom, #FFFFFF 0%, #EFEFF2 100%)",
 } as const;
 
 export const Spacing = {

@@ -9,11 +9,11 @@ const read = (key: string, fallback = ""): string => {
 
 export const env = {
   appVariant: read("appVariant", __DEV__ ? "dev" : "stable"),
-  appScheme: read("appScheme", "anarlog"),
+  appScheme: read("appScheme", "timbre"),
   supabaseUrl: read("supabaseUrl"),
   supabaseAnonKey: read("supabaseAnonKey"),
-  apiUrl: read("apiUrl", "https://api.anarlog.so"),
-  appUrl: read("appUrl", "https://anarlog.so"),
+  apiUrl: read("apiUrl"),
+  appUrl: read("appUrl"),
   posthogApiKey: read("posthogApiKey"),
   posthogHost: read("posthogHost", "https://us.i.posthog.com"),
   sentryDsn: read("sentryDsn"),
