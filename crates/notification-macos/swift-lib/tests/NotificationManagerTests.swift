@@ -1,7 +1,7 @@
 import Cocoa
 import XCTest
 
-@testable import swift_lib
+@testable import NotificationBridge
 
 @_cdecl("rust_on_collapsed_confirm")
 func rustOnCollapsedConfirm(_: UnsafePointer<CChar>, _: Int32) {}
@@ -77,10 +77,10 @@ final class NotificationManagerTests: XCTestCase {
 
   func testActionButtonKeepsTitleWidth() {
     let button = CompactActionButton()
-    button.title = "Open Anarlog"
+    button.title = "Open Timbre"
     button.font = NSFont.systemFont(ofSize: Fonts.buttonSize, weight: Fonts.buttonWeight)
 
-    let textWidth = ("Open Anarlog" as NSString).size(
+    let textWidth = ("Open Timbre" as NSString).size(
       withAttributes: [.font: button.font!]
     ).width
 

@@ -21,15 +21,9 @@ export default function HelpSettings() {
     <SettingsPage title="Help & about">
       <FieldGroup.Section>
         <SettingsRow
-          title="Help center"
-          onPress={() => open.mutate("https://docs.anarlog.so")}
-        />
-        <SettingsRow
-          title="Contact support"
+          title="Report a problem"
           onPress={() =>
-            open.mutate(
-              "mailto:team@fastrepl.com?subject=Anarlog%20mobile%20support",
-            )
+            open.mutate("https://github.com/aliaunas08-art/anarlog/issues")
           }
         />
         <SettingsError error={open.error} />
@@ -37,11 +31,9 @@ export default function HelpSettings() {
       <FieldGroup.Section>
         <SettingsRow
           title="Privacy policy"
-          onPress={() => open.mutate("https://anarlog.so/privacy")}
-        />
-        <SettingsRow
-          title="Terms of service"
-          onPress={() => open.mutate("https://anarlog.so/terms")}
+          onPress={() =>
+            open.mutate("https://aliaunas08-art.github.io/anarlog/privacy.html")
+          }
         />
         <SettingsRow
           title="Version"

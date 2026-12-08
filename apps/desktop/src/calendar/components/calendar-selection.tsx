@@ -4,9 +4,10 @@ import { type MouseEvent, useRef, useState } from "react";
 import {
   ArrowsClockwise,
   CalendarSlash,
-  Check,
   CircleNotch,
   DotsThree,
+  Eye,
+  EyeSlash,
 } from "@anlg/ui/components/icons";
 import { cn } from "@anlg/utils";
 
@@ -91,15 +92,15 @@ export function CalendarSelection({
   }
 
   return (
-    <div className={cn(["flex flex-col gap-3", className])}>
+    <div className={cn(["flex flex-col gap-2", className])}>
       {groups.map((group) => {
         const showHeader =
           groups.length > 1 || (group.menuItems?.length ?? 0) > 0;
 
         return (
           <div
-            key={group.id ?? group.sourceName}
-            className="flex flex-col gap-1"
+            key={`${group.id ?? ""}:${group.sourceName}`}
+            className="flex flex-col gap-0.5"
           >
             {showHeader ? (
               <CalendarGroupHeader
@@ -108,7 +109,7 @@ export function CalendarSelection({
               />
             ) : null}
 
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col">
               {group.calendars.map((cal) => (
                 <CalendarToggleRow
                   key={cal.id}
@@ -139,7 +140,7 @@ function CalendarGroupHeader({
     <div
       onContextMenu={hasMenu ? showContextMenu : undefined}
       className={cn([
-        "flex items-center justify-between gap-2 py-1",
+        "flex items-center justify-between gap-2 pt-1 pb-0.5",
         hasMenu && "group -mx-2 rounded-full px-2",
         hasMenu && !disableHoverTone && "hover:bg-accent",
       ])}
@@ -186,7 +187,7 @@ function CalendarToggleRow({
   enabled: boolean;
   onToggle: (enabled: boolean) => void | Promise<unknown>;
 }) {
-  const color = calendar.color ?? "#888";
+  const color = calendar.color || "#888";
 
   // Optimistic check state: the write goes through the DB queue and the
   // enabled prop only flips after the live query re-emits. The sequence
@@ -198,37 +199,68 @@ function CalendarToggleRow({
   }
   const shownEnabled = pending ?? enabled;
 
+  const { t } = useLingui();
+  const toggle = () => {
+    const next = !shownEnabled;
+    const seq = ++toggleSeqRef.current;
+    setPending(next);
+    void Promise.resolve(onToggle(next)).catch(() => {
+      if (toggleSeqRef.current === seq) {
+        setPending(null);
+      }
+    });
+  };
+
+  // Notion-style row: coloured square and name; the eye on the right shows
+  // on hover (and stays visible while the calendar is hidden).
   return (
     <button
       type="button"
-      onClick={() => {
-        const next = !shownEnabled;
-        const seq = ++toggleSeqRef.current;
-        setPending(next);
-        void Promise.resolve(onToggle(next)).catch(() => {
-          if (toggleSeqRef.current === seq) {
-            setPending(null);
-          }
-        });
-      }}
-      className="flex w-full items-center gap-2 py-1 pr-2 pl-0 text-left"
+      onClick={toggle}
+      aria-pressed={shownEnabled}
+      title={
+        shownEnabled ? t`Hide ${calendar.title}` : t`Show ${calendar.title}`
+      }
+      className={cn([
+        "group/cal -mx-2 flex w-[calc(100%+1rem)] items-center gap-2.5 rounded-lg px-2 py-1 text-left",
+        "hover:bg-accent transition-colors",
+      ])}
     >
-      <div
-        className={cn([
-          "flex size-4 shrink-0 items-center justify-center rounded border",
-          "transition-colors duration-100",
-        ])}
+      <span
+        className="size-3.5 shrink-0 rounded-[4px] transition-colors duration-100"
         style={
           shownEnabled
-            ? { backgroundColor: color, borderColor: color }
-            : { borderColor: color }
+            ? { backgroundColor: color }
+            : {
+                backgroundColor: "transparent",
+                boxShadow: `inset 0 0 0 1.5px ${color}`,
+                opacity: 0.6,
+              }
         }
+      />
+      <span
+        className={cn([
+          "min-w-0 flex-1 truncate text-sm",
+          !shownEnabled && "text-muted-foreground",
+        ])}
       >
-        {shownEnabled && (
-          <Check className="text-primary-foreground size-3" weight="bold" />
+        {calendar.title}
+      </span>
+      <span
+        className={cn([
+          "text-muted-foreground shrink-0 transition-opacity",
+          shownEnabled
+            ? "opacity-0 group-hover/cal:opacity-100"
+            : "opacity-100",
+        ])}
+        aria-hidden="true"
+      >
+        {shownEnabled ? (
+          <Eye className="size-3.5" />
+        ) : (
+          <EyeSlash className="size-3.5" />
         )}
-      </div>
-      <span className="truncate text-sm">{calendar.title}</span>
+      </span>
     </button>
   );
 }

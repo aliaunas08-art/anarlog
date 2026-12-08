@@ -111,3 +111,5 @@ patchedDependencies:
   node-forge@1.4.0: patches/node-forge@1.4.0.patch
   decode-uri-component@0.2.2: patches/decode-uri-component@0.2.2.patch
   sprintf-js@1.0.3: patches/sprintf-js@1.0.3.patch
+  expo-constants@57.0.16: patches/expo-constants@57.0.16.patch
+  expo-widgets@57.0.15: patches/expo-widgets@57.0.15.patch

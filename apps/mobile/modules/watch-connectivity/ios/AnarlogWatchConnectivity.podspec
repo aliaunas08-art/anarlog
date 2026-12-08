@@ -1,9 +1,9 @@
 Pod::Spec.new do |s|
   s.name           = 'AnarlogWatchConnectivity'
   s.version        = '1.0.0'
-  s.summary        = 'Connects the Anarlog iPhone and watchOS apps.'
+  s.summary        = 'Connects the Timbre iPhone and watchOS apps.'
   s.description    = 'Transfers account state and watch recordings through Watch Connectivity.'
-  s.author         = 'Anarlog'
+  s.author         = 'Timbre'
   s.homepage       = 'https://anarlog.so'
   s.platform       = :ios, '16.4'
   s.source         = { git: '' }

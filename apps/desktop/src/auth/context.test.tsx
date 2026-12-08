@@ -17,8 +17,6 @@ import { useAuth } from "./auth-context";
 import type { CloudsyncAccountAdmission } from "./cloudsync";
 import { AuthProvider } from "./context";
 
-import { buildWebAppUrl } from "~/shared/utils";
-
 const mocks = vi.hoisted(() => ({
   analyticsClearGroups: vi.fn(),
   analyticsEvent: vi.fn(),
@@ -554,15 +552,11 @@ describe("AuthProvider", () => {
           ([, options]) => options?.id === "auth-session-expired",
         );
         expect(notification).toBeDefined();
-        vi.mocked(buildWebAppUrl).mockResolvedValue("https://anarlog.so/auth");
         notification![1].action.onClick();
-        await waitFor(() => {
-          expect(openUrlWithInstruction).toHaveBeenCalledWith(
-            "https://anarlog.so/auth",
-            "sign-in",
-            expect.any(Function),
-          );
-        });
+        // Sign-in now happens in the app (our Supabase project), not on
+        // upstream's website.
+        expect(await screen.findByText("Sign in to Timbre")).toBeTruthy();
+        expect(openUrlWithInstruction).not.toHaveBeenCalled();
       } else {
         expect(mocks.toastError).not.toHaveBeenCalled();
       }

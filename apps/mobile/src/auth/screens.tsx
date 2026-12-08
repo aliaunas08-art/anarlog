@@ -79,7 +79,7 @@ export function SignInScreen({
       <View style={styles.signInBrand} testID="sign-in-screen">
         <Image
           contentFit="contain"
-          source={require("../../assets/images/anarlog-wordmark.png")}
+          source={require("../../assets/images/splash-icon.png")}
           style={styles.wordmark}
         />
         <Text style={styles.signInTitle}>
@@ -129,17 +129,9 @@ export function SignInScreen({
               <Text
                 accessibilityRole="link"
                 onPress={() =>
-                  void WebBrowser.openBrowserAsync("https://anarlog.so/terms")
-                }
-                style={styles.legalLink}
-              >
-                Terms of Service
-              </Text>{" "}
-              and{" "}
-              <Text
-                accessibilityRole="link"
-                onPress={() =>
-                  void WebBrowser.openBrowserAsync("https://anarlog.so/privacy")
+                  void WebBrowser.openBrowserAsync(
+                    "https://aliaunas08-art.github.io/anarlog/privacy.html",
+                  )
                 }
                 style={styles.legalLink}
               >
@@ -295,16 +287,16 @@ export function ProScreen({
       <IconButton accessibilityLabel="Back" icon="back" onPress={onClose} />
       <View style={styles.body}>
         <View style={styles.titleRow}>
-          <Text style={styles.paywallTitle}>More with Anarlog Pro</Text>
+          <Text style={styles.paywallTitle}>More with Timbre Pro</Text>
           <View style={styles.accentDot} />
         </View>
         <Text style={styles.copy}>
-          Sync across your devices and use Anarlog models for transcription and
+          Sync across your devices and use Timbre models for transcription and
           summaries. New users get a free two-week trial, shared with desktop.
         </Text>
         <Text style={styles.trialLine}>
           After your trial, your notes and recordings stay on this device.
-          Subscribe to keep sync and Anarlog models, or use your own API keys.
+          Subscribe to keep sync and Timbre models, or use your own API keys.
         </Text>
         {accessPending && (
           <Text style={styles.pendingCopy}>
@@ -359,8 +351,8 @@ const useStyles = createStyleHook((Colors) => ({
     gap: Spacing.lg,
   },
   wordmark: {
-    width: 200,
-    height: 56,
+    width: 76,
+    height: 76,
   },
   signInTitle: {
     maxWidth: 340,

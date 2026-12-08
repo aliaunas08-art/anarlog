@@ -10,7 +10,23 @@ use serde::de::DeserializeOwned;
 
 use crate::{Error, Result, commands::auth};
 
-const API_URL: &str = "https://api.anarlog.so";
+/// Upstream's hosted API is never used. A build can point the CLI's cloud
+/// features at its own backend with TIMBRE_API_URL / TIMBRE_APP_URL at
+/// compile time; unset (the default), cloud features are off.
+pub(crate) fn api_url() -> Result<&'static str> {
+    option_env!("TIMBRE_API_URL").ok_or_else(unavailable)
+}
+
+pub(crate) fn web_app_url() -> Result<&'static str> {
+    option_env!("TIMBRE_APP_URL").ok_or_else(unavailable)
+}
+
+fn unavailable() -> Error {
+    Error::cloud(
+        "unavailable",
+        "Cloud features aren't available in this build. Local commands still work.",
+    )
+}
 
 pub(crate) struct CloudClient {
     base_url: String,
@@ -26,7 +42,7 @@ impl CloudClient {
                 "Sign in with `anarlog auth login` before using --source cloud.",
             )
         })?;
-        Self::from_session(API_URL, session)
+        Self::from_session(api_url()?, session)
     }
 
     fn from_session(base_url: &str, session: Session) -> Result<Self> {

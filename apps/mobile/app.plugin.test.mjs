@@ -17,7 +17,7 @@ test("packages only Android architectures with a bundled CloudSync library", asy
     { type: "property", key: "newArchEnabled", value: "true" },
   ];
   const config = withAnarlogAndroidArchitectures({
-    name: "Anarlog",
+    name: "Timbre",
     slug: "anarlog-mobile",
   });
   let result = {
@@ -54,4 +54,26 @@ test("packages only Android architectures with a bundled CloudSync library", asy
       preserved,
     );
   }
+});
+
+test("starts React Native from a scene delegate for the iOS 27 scene life cycle", async () => {
+  const { addSceneDelegate } = (await import("./app.plugin.js")).default;
+  const template = `    reactNativeFactory = factory
+
+#if os(iOS) || os(tvOS)
+    window = UIWindow(frame: UIScreen.main.bounds)
+    factory.startReactNative(
+      withModuleName: "main",
+      in: window,
+      launchOptions: launchOptions)
+#endif
+
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+`;
+  const updated = addSceneDelegate(template);
+  assert.doesNotMatch(updated, /UIScreen\.main\.bounds/);
+  assert.match(updated, /class SceneDelegate: UIResponder, UIWindowSceneDelegate/);
+  assert.match(updated, /UIWindow\(windowScene: windowScene\)/);
+  assert.equal(addSceneDelegate(updated), updated);
+  assert.throws(() => addSceneDelegate("class AppDelegate {}"), /Expo 57 template/);
 });

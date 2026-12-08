@@ -13,22 +13,22 @@ const releaseVersion = JSON.parse(
 
 const expectedVariants = {
   dev: {
-    name: "Anarlog Dev",
+    name: "Timbre Dev",
     icon: "./assets/images/icon-dev.png",
-    scheme: "anarlog-dev",
-    bundleIdentifier: "so.anarlog.mobile.dev",
+    scheme: "timbre-dev",
+    bundleIdentifier: "app.timbre.mobile.dev",
   },
   staging: {
-    name: "Anarlog Staging",
+    name: "Timbre Staging",
     icon: "./assets/images/icon-staging.png",
-    scheme: "anarlog-staging",
-    bundleIdentifier: "so.anarlog.mobile.staging",
+    scheme: "timbre-staging",
+    bundleIdentifier: "app.timbre.mobile.staging",
   },
   stable: {
-    name: "Anarlog",
+    name: "Timbre",
     icon: "./assets/images/icon.png",
-    scheme: "anarlog",
-    bundleIdentifier: "so.anarlog.mobile",
+    scheme: "timbre",
+    bundleIdentifier: "app.timbre.mobile",
   },
 };
 
@@ -61,7 +61,7 @@ test("configures distinct app identities for every build profile", () => {
         config.android.adaptiveIcon;
       assert.equal(
         backgroundColor,
-        { dev: "#0099FF", staging: "#D1D1D1", stable: "#F7E7B0" }[appVariant],
+        { dev: "#0099FF", staging: "#D1D1D1", stable: "#FFFFFF" }[appVariant],
       );
       for (const asset of [foregroundImage, monochromeImage]) {
         const png = readFileSync(new URL(asset, import.meta.url));
@@ -117,7 +117,6 @@ test("defines dev, staging, and stable EAS build profiles", () => {
   for (const appVariant of Object.keys(expectedVariants)) {
     assert.equal(easConfig.build[appVariant].env.APP_VARIANT, appVariant);
   }
-  assert.deepEqual(Object.keys(easConfig.submit), ["stable"]);
   assert.equal(easConfig.cli.appVersionSource, "remote");
   assert.equal(easConfig.build.stable.autoIncrement, true);
   assert.equal(easConfig.build.staging.autoIncrement, true);

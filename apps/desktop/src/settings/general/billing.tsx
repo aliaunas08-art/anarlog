@@ -26,8 +26,10 @@ import { requestSyncDevices } from "~/auth/sync-devices";
 import { SettingsPageTitle } from "~/settings/page-title";
 import { getWorkspaceAccess, requireTeamContext } from "~/settings/team/client";
 import { useMyWorkspacesWithMirror } from "~/settings/team/mirror";
+import { APP_NAME } from "~/shared/app-name";
 import { buildWebAppUrl } from "~/shared/utils";
 import { useTabs } from "~/store/zustand/tabs";
+import { PROJECT_FEEDBACK_URL } from "~/shared/project-links";
 
 export function SettingsBilling() {
   const auth = useAuth();
@@ -106,7 +108,7 @@ export function SettingsBilling() {
               openNew({ type: "settings", state: { tab: "account" } })
             }
           >
-            <Trans>Sign in to Anarlog</Trans>
+            <Trans>Sign in to {APP_NAME}</Trans>
           </button>
           <GuestPlanSection />
         </>
@@ -172,7 +174,7 @@ function useBillingActions(
   const openEnterprise = useCallback(async () => {
     setActionPending(true);
     try {
-      await openerCommands.openUrl("https://anarlog.so/enterprise/", null);
+      await openerCommands.openUrl(PROJECT_FEEDBACK_URL, null);
     } finally {
       setActionPending(false);
     }
@@ -421,7 +423,7 @@ function PlanBillingSection({
           ) : (
             <>
               <p className="font-sans text-base font-medium">
-                {`Anarlog ${planLabel}`}
+                {`${APP_NAME} ${planLabel}`}
               </p>
               <div className="text-muted-foreground mt-1 flex flex-col gap-0.5 text-sm">
                 {priceText != null && <p>{priceText}</p>}

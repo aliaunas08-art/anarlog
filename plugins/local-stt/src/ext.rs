@@ -406,6 +406,11 @@ impl<'a, R: Runtime, M: Manager<R>> LocalStt<'a, R, M> {
     #[tracing::instrument(skip_all)]
     pub async fn download_model(&self, model: LocalModel) -> Result<(), crate::Error> {
         Self::ensure_stt_model(&model)?;
+        // The Argmax (Parakeet / Whisper Large) bundles are hosted only on
+        // upstream's models.anarlog.so, which this app must never contact.
+        if let LocalModel::Am(_) = model {
+            return Err(crate::Error::UnsupportedModelType);
+        }
 
         if let LocalModel::Soniqo(soniqo_model) = model.clone() {
             let pollers = self.download_pollers().await;

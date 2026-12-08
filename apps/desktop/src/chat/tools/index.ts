@@ -39,7 +39,6 @@ import type {
   WebSearchResponse,
   ToolDependencies,
 } from "./types";
-import { buildWebSearchTool } from "./web-search";
 
 import type { SearchFilters } from "~/search/contexts/engine/types";
 
@@ -117,7 +116,8 @@ export const buildChatTools = (deps: ToolDependencies) => ({
     "search_calendar_events",
     buildSearchCalendarEventsTool(deps),
   ),
-  web_search: withToolLogging("web_search", buildWebSearchTool(deps)),
+  // web_search is off: it called the hosted API (VITE_API_URL), which this
+  // build does not use. buildWebSearchTool stays for a future own backend.
   edit_memo: withToolLogging("edit_memo", buildEditMemoTool(deps)),
   edit_summary: withToolLogging("edit_summary", buildEditSummaryTool(deps)),
   apply_session_correction: withToolLogging(

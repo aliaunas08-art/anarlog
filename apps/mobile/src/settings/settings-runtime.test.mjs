@@ -336,10 +336,10 @@ test("preference writes work offline and sync only supported preferences to the 
       JSON.stringify({ workspace_id: "workspace-a" }),
     );
   await setPreference("sidebar_show_tags", true);
-  await setPreference("personalization_dictionary_terms", ["Anarlog", "John"]);
+  await setPreference("personalization_dictionary_terms", ["Timbre", "John"]);
   assert.equal((await readPreferences()).sidebar_show_tags, true);
   assert.deepEqual((await readPreferences()).personalization_dictionary_terms, [
-    "Anarlog",
+    "Timbre",
     "John",
   ]);
   assert.deepEqual(
@@ -375,13 +375,13 @@ test("desktop list encoding and malformed preferences preserve usable defaults",
   assert.equal(preferences.sidebar_show_tags, false);
   assert.deepEqual(
     normalizeDictionary([
-      " Anarlog ",
-      "anarlog",
+      " Timbre ",
+      "timbre",
       "Two  words",
       "",
       "x".repeat(101),
     ]),
-    ["Anarlog", "Two words"],
+    ["Timbre", "Two words"],
   );
   assert.equal(languageName("ko"), "Korean");
 });
@@ -459,9 +459,9 @@ test("provider keys stay in device-only secure storage, separated by account and
   assert.equal(fixture.requests.length, 0);
 });
 
-test("hosted Anarlog Pro requires a session token", async () => {
+test("hosted Timbre Pro requires a session token", async () => {
   fixture.session = null;
-  await assert.rejects(resolveProvider("stt"), /Sign in to use Anarlog Pro/);
+  await assert.rejects(resolveProvider("stt"), /Sign in to use Timbre Pro/);
 });
 
 function chatgptCredential(overrides = {}) {
@@ -481,7 +481,7 @@ function chatgptCredential(overrides = {}) {
   };
 }
 
-test("ChatGPT device credentials discover models and generate a persisted summary without Anarlog Pro", async () => {
+test("ChatGPT device credentials discover models and generate a persisted summary without Timbre Pro", async () => {
   signedInWith({ entitlements: [] });
   createNote();
   const credential = chatgptCredential();
@@ -1252,7 +1252,7 @@ test("expired trial users can keep using their own transcription and summary key
 
 test("OpenAI-compatible audio goes directly to the chosen host as multipart, with language and dictionary", async () => {
   Platform.OS = "web";
-  fixture.respond = () => Response.json({ text: "Hello Anarlog" });
+  fixture.respond = () => Response.json({ text: "Hello Timbre" });
   const audio = new File(["synthetic audio"], "audio.wav", {
     type: "audio/wav",
   });
@@ -1266,7 +1266,7 @@ test("OpenAI-compatible audio goes directly to the chosen host as multipart, wit
     {
       ...DEFAULT_PREFERENCES,
       ai_language: "ko-KR",
-      personalization_dictionary_terms: ["Anarlog"],
+      personalization_dictionary_terms: ["Timbre"],
     },
     new AbortController().signal,
   );
@@ -1275,12 +1275,12 @@ test("OpenAI-compatible audio goes directly to the chosen host as multipart, wit
   assert.equal(options.headers.Authorization, "Bearer synthetic-provider-key");
   assert.equal(options.redirect, "error");
   assert.equal(options.body.get("language"), "ko");
-  assert.equal(options.body.get("prompt"), "Anarlog");
+  assert.equal(options.body.get("prompt"), "Timbre");
   assert.equal(options.body.get("file").name, "audio.wav");
   assert.equal(
     normalizeTranscriptionResponse("openai", JSON.parse(response.body)).results
       .channels[0].alternatives[0].transcript,
-    "Hello Anarlog",
+    "Hello Timbre",
   );
 });
 
@@ -1295,12 +1295,12 @@ test("Deepgram receives raw audio with its auth scheme and vocabulary options", 
       ...defaultProviderConfig("stt", "deepgram"),
       apiKey: "synthetic-deepgram-key",
     },
-    { ...DEFAULT_PREFERENCES, personalization_dictionary_terms: ["Anarlog"] },
+    { ...DEFAULT_PREFERENCES, personalization_dictionary_terms: ["Timbre"] },
     new AbortController().signal,
   );
   const { url, options } = fixture.requests[0];
   assert.equal(new URL(url).origin, "https://api.deepgram.com");
-  assert.equal(new URL(url).searchParams.get("keyterm"), "Anarlog");
+  assert.equal(new URL(url).searchParams.get("keyterm"), "Timbre");
   assert.equal(options.headers.Authorization, "Token synthetic-deepgram-key");
   assert.equal(options.body, audio);
 });
@@ -1608,7 +1608,7 @@ test("every provider keeps its key on this device and restores its own setup", a
       {
         ...DEFAULT_PREFERENCES,
         spoken_languages: ["ko", "en"],
-        personalization_dictionary_terms: ["Anarlog"],
+        personalization_dictionary_terms: ["Timbre"],
       },
       controller.signal,
     );
@@ -1624,7 +1624,7 @@ test("every provider keeps its key on this device and restores its own setup", a
       "en",
     ]);
     assert.deepEqual(fixture.nativeRequest.request.params.keywords, [
-      "Anarlog",
+      "Timbre",
     ]);
     assert.equal(fixture.requests.length, 0);
     assert.equal(
